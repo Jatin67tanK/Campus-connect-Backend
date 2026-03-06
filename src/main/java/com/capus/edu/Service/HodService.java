@@ -3,6 +3,7 @@ package com.capus.edu.Service;
 import com.capus.edu.DTO.*;
 import com.capus.edu.Model.*;
 import com.capus.edu.Repository.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,32 +14,39 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class HodService {
 
-    @Autowired private StudentRepo studentRepo;
-    @Autowired private FacultyProfileRepo facultyRepo;
-    @Autowired private AdminProfileRepo adminProfileRepo;
-    @Autowired private UserRepo userRepo;
-    @Autowired private FeeRepo feeRepo;
-    @Autowired private FeedbackRepo feedbackRepo;
-    @Autowired private NoticeRepo noticeRepo;
-    @Autowired private PasswordEncoder passwordEncoder;
+    private final StudentRepo studentRepo;
+    private final FacultyProfileRepo facultyRepo;
+    private final AdminProfileRepo adminProfileRepo;
+    private final HodProfileRepo hodProfileRepo;
+    private final UserRepo userRepo;
+    private final FeeRepo feeRepo;
+    private final FeedbackRepo feedbackRepo;
+    private final NoticeRepo noticeRepo;
+    private final PasswordEncoder passwordEncoder;
 
     // ================= Dashboard Stats =================
     public ResponseDTO getDashboardStats() {
-        DashboardStatsDTO stats = new DashboardStatsDTO();
-        stats.setTotalStudents(studentRepo.count());
-        stats.setTotalFaculty(facultyRepo.count());
-        stats.setTotalAdmins(adminProfileRepo.count());//need more
+       try {
+            DashboardStatsDTO stats = new DashboardStatsDTO();
+            stats.setTotalStudents(studentRepo.count());
+            stats.setTotalFaculty(facultyRepo.count());
+            stats.setTotalAdmins(adminProfileRepo.count());//need more
 
-        Map<String, Long> fees = new HashMap<>();
-        fees.put("PAID", feeRepo.countByFeeStatus(FeeStatus.PAID));
-        fees.put("PENDING", feeRepo.countByFeeStatus(FeeStatus.PENDING));
-        stats.setFeeStatusCounts(fees);
+            Map<String, Long> fees = new HashMap<>();
+            fees.put("PAID", feeRepo.countByFeeStatus(FeeStatus.PAID));
+            fees.put("PENDING", feeRepo.countByFeeStatus(FeeStatus.PENDING));
+            stats.setFeeStatusCounts(fees);
 
-        stats.setUnreadFeedback(feedbackRepo.count()); // Assuming all feedback needs attention
+            stats.setUnreadFeedback(feedbackRepo.count()); // Assuming all feedback needs attention
 
-        return ResponseDTO.success("Stats fetched", stats);
+            return ResponseDTO.success("Stats fetched", stats);
+        } catch (Exception e) {
+           e.printStackTrace(); // 👈 This will print the EXACT line causing the 500 error
+           return ResponseDTO.error("Internal Server Error: " + e.getMessage(), null);
+       }
     }
 
     // ================= Admin Management =================
@@ -46,7 +54,7 @@ public class HodService {
     public ResponseDTO createAdmin(AdminCreateDTO dto) {
         // 1. Check if Email already exists
         if (userRepo.existsByEmail(dto.getEmail())) {
-            return ResponseDTO.error("Email already exists");
+            return ResponseDTO.error("Email already exists",null);
         }
 
         // 2. Generate and Check Username
@@ -86,7 +94,7 @@ public class HodService {
         } catch (Exception e) {
             // Log the actual error in console so you can see why it failed
             System.err.println("Error saving admin: " + e.getMessage());
-            return ResponseDTO.error("Server error: " + e.getMessage());
+            return ResponseDTO.error("Server error: " + e.getMessage(),null);
         }
     }
 
@@ -119,7 +127,7 @@ public class HodService {
             return ResponseDTO.success("Admin " + status + " successfully", profile);
         }
 
-        return ResponseDTO.error("Admin not found");
+        return ResponseDTO.error("Admin not found",null);
     }
 
 
@@ -134,7 +142,7 @@ public class HodService {
 
             return ResponseDTO.success("Fee reports fetched successfully", reportData);
         } catch (Exception e) {
-            return ResponseDTO.error("Error generating fee report: " + e.getMessage());
+            return ResponseDTO.error("Error generating fee report: " + e.getMessage(),null);
         }
     }
 
@@ -154,7 +162,7 @@ public class HodService {
                 fullName.trim(),
                 "₹" + (f.getFeeAmount() != null ? f.getFeeAmount() : 0.0), // Real Amount
                 f.getFeeStatus() != null ? f.getFeeStatus().name() : "Unpaid", // Real Status
-                (f.getFeeStatus() == FeeStatus.PAID) ? "REC-" + f.getFeeId() : "-" // Real Receipt ID
+                (f.getFeeStatus().equals( FeeStatus.PAID.toString())) ? "REC-" + f.getFeeId() : "-" // Real Receipt ID
         );
     }
     public ResponseDTO getResultReports() {
@@ -181,7 +189,7 @@ public class HodService {
                 String courseName = "General";
                 if (s.getClassMaster() != null) {
                     // Change getCourse() to getClassName() if that's what's in your model
-                    courseName = s.getClassMaster().getCourse();
+                    courseName = s.getClassMaster().getCourse().toString();
                 }
 
                 // Safe Status
@@ -195,7 +203,11 @@ public class HodService {
         } catch (Exception e) {
             // 💡 This will print the EXACT error in your IntelliJ/Eclipse console
             e.printStackTrace();
-            return ResponseDTO.error("Backend Error: " + e.getMessage());
+            return ResponseDTO.error("Backend Error: " + e.getMessage(),null);
         }
+    }
+
+    public ResponseDTO getAllHods() {
+            return ResponseDTO.success("Fetchall", hodProfileRepo.findAll() );
     }
 }

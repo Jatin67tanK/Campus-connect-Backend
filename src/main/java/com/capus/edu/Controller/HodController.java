@@ -18,6 +18,9 @@ public class HodController {
 
     @GetMapping("/dashboard/stats")
     public ResponseDTO getStats() {
+//        long studentCount = studentRepository.count();
+//        System.out.println("🔍 DEBUG: Found  students in DB.");
+
         return hodService.getDashboardStats();
     }
 

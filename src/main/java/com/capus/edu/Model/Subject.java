@@ -1,56 +1,40 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "subjects")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Subject {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long subjectId; // [cite: 95]
+    @Column(name = "subject_id")
+    private Long subjectId;
 
-    private String subjectName; // [cite: 98]
+    @Column(name = "subject_name")
+    private String subjectName;
+
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true; // Use 'Boolean' (wrapper) instead of 'boolean' (primitive)
+
+    @ManyToOne(fetch = FetchType.EAGER) // Add this
+    @JoinColumn(name = "class_id")
+    private ClassesMaster classMaster;
 
     @ManyToOne
     @JoinColumn(name = "faculty_id")
-    private FacultyProfile faculty; // Faculty responsible for the subject [cite: 106]
+    private FacultyProfile faculty;
 
-    @ManyToOne
-    @JoinColumn(name = "class_id")
-    private ClassesMaster classMaster; // [cite: 302]
 
-    public Subject() {
-    }
-
-    public Long getSubjectId() {
-        return subjectId;
-    }
-
-    public void setSubjectId(Long subjectId) {
-        this.subjectId = subjectId;
-    }
-
-    public String getSubjectName() {
-        return subjectName;
-    }
-
-    public void setSubjectName(String subjectName) {
-        this.subjectName = subjectName;
-    }
-
-    public FacultyProfile getFaculty() {
-        return faculty;
-    }
-
-    public void setFaculty(FacultyProfile faculty) {
-        this.faculty = faculty;
-    }
-
-    public ClassesMaster getClassMaster() {
-        return classMaster;
-    }
-
-    public void setClassMaster(ClassesMaster classMaster) {
-        this.classMaster = classMaster;
+    public boolean isActive() {
+        return this.active;
     }
 }

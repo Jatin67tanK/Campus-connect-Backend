@@ -16,7 +16,7 @@ public class StudentController {
 
     @GetMapping("/profile/{id}")
     public ResponseDTO getProfile(@PathVariable Long id) {
-        return studentService.getProfile(id);
+        return studentService.getStudentById(id);
     }
 
     @GetMapping("/attendance/{id}")

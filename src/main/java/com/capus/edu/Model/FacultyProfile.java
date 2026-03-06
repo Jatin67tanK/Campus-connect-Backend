@@ -1,55 +1,43 @@
 package com.capus.edu.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.List;
 
 @Entity
 @Table(name = "faculty_profile")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class FacultyProfile {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long facultyId; // [cite: 68]
+    @Column(name = "faculty_id")
+    private Long facultyId;
 
     @OneToOne
     @JoinColumn(name = "user_id")
-    private User user; //
+    private User user;
 
-    private String facultyName; // [cite: 74]
-    private String department; // [cite: 76]
+    private String phone;
 
+    @Column(name = "faculty_name")
+    private String facultyName;
 
+    private String department;
 
-    public FacultyProfile() {
-    }
+    @OneToMany(mappedBy = "faculty")
+    @JsonIgnore // <--- Add this line
+    private List<Subject> subjects;
 
-    public Long getFacultyId() {
-        return facultyId;
-    }
-
-    public void setFacultyId(Long facultyId) {
-        this.facultyId = facultyId;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public String getFacultyName() {
-        return facultyName;
-    }
-
-    public void setFacultyName(String facultyName) {
-        this.facultyName = facultyName;
-    }
-
-    public String getDepartment() {
-        return department;
-    }
-
-    public void setDepartment(String department) {
-        this.department = department;
-    }
+    @ManyToOne
+    @JoinColumn(name = "class_id")
+    private ClassesMaster classMaster;
 }

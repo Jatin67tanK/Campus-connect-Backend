@@ -9,33 +9,22 @@ import com.capus.edu.Model.Role;
 import com.capus.edu.Model.User;
 import com.capus.edu.Repository.*;
 import jakarta.transaction.Transactional;
+import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
+@AllArgsConstructor
 public class AdminService {
 
-    @Autowired
-    private StudentRepo studentRepo;
-
-    @Autowired
-    private FacultyProfileRepo facultyRepo;
-
-    @Autowired
-    private FeeRepo feeRepo;
-
-    @Autowired
-    private UserRepo userRepo;
-
-    @Autowired
-    private NoticeRepo noticeRepo;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    AdminProfileRepo adminProfileRepo;
+    private final StudentRepo studentRepo;
+    private final FacultyProfileRepo facultyRepo;
+    private final FeeRepo feeRepo;
+    private final UserRepo userRepo;
+    private final NoticeRepo noticeRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final AdminProfileRepo adminProfileRepo;
 
     @Transactional
     public void createAdmin(CreateAdminDTO dto) {

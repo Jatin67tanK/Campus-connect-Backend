@@ -26,6 +26,12 @@ public class User {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
+    @Column(name = "active")
+    private Boolean active = true;
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
+
     public User() {}
 
     public User(Long userId, String username, String email, String password, Role role, LocalDateTime createdAt) {

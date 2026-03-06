@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,12 +17,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
+@AllArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
-    @Autowired private JwtUtils jwtUtils;
-    @Autowired private UserDetailsService userDetailsService;
-
-    @Autowired
-    private TokenBlacklistService blacklistService; // 🔑 Inject the Blacklist Service
+    private final JwtUtils jwtUtils;
+    private final UserDetailsService userDetailsService;
+    private final TokenBlacklistService blacklistService; // 🔑 Inject the Blacklist Service
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -34,11 +34,11 @@ public class JwtFilter extends OncePerRequestFilter {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
 
-            // 🛑 NEW CHECK: Check if the token is blacklisted
+            //  NEW CHECK: Check if the token is blacklisted
             if (blacklistService.isBlacklisted(token)) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.getWriter().write("Session expired. Please login again.");
-                return; // ⛔ STOP the filter chain here
+                return; //  STOP the filter chain here
             }
 
             username = jwtUtils.extractUsername(token);

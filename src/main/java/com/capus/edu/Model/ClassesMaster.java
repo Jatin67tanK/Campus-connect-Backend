@@ -1,50 +1,47 @@
 package com.capus.edu.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+
+import java.util.List;
 
 @Entity
 @Table(name = "tblclasses")
 public class ClassesMaster {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long classId;  // corrected spelling
+    @GeneratedValue(strategy =  GenerationType.IDENTITY)
+    @Column(name = "class_id")
+    private Long classId;
 
-    private String course; // e.g., BCA
-    private Integer semester; // e.g., 6
-    private String section; // e.g., A, B, C
+    private String section;
+    private Integer semester;
+
+    @Column(name = "maxCapacity")  // ← exact DB column name
+    private Integer maxCapacity;
+
+    @ManyToOne
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
+
+    @OneToMany(mappedBy = "classMaster")
+    @JsonIgnore // <--- Add this line
+    private List<Subject> subjects;
 
     public ClassesMaster() {}
 
-    public Long getClassId() {
-        return classId;
-    }
+    public Long getClassId() { return classId; }
+    public void setClassId(Long classId) { this.classId = classId; }
 
-    public void setClassId(Long classId) {
-        this.classId = classId;
-    }
+    public String getSection() { return section; }
+    public void setSection(String section) { this.section = section; }
 
-    public String getCourse() {
-        return course;
-    }
+    public Integer getSemester() { return semester; }
+    public void setSemester(Integer semester) { this.semester = semester; }
 
-    public void setCourse(String course) {
-        this.course = course;
-    }
+    public Integer getMaxCapacity() { return maxCapacity; }
+    public void setMaxCapacity(Integer maxCapacity) { this.maxCapacity = maxCapacity; }
 
-    public Integer getSemester() {
-        return semester;
-    }
-
-    public void setSemester(Integer semester) {
-        this.semester = semester;
-    }
-
-    public String getSection() {
-        return section;
-    }
-
-    public void setSection(String section) {
-        this.section = section;
-    }
+    public Course getCourse() { return course; }
+    public void setCourse(Course course) { this.course = course; }
 }

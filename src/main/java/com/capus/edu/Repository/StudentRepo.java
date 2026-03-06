@@ -12,13 +12,20 @@ import java.util.List;
 @Repository
 public interface StudentRepo extends JpaRepository<StudentProfile, Long> {
 
+    // Count students in a specific class (for roll no generation + capacity check)
     long countByClassMaster(ClassesMaster classMaster);
 
-    // Fetch all active students
-    @Query("SELECT s FROM StudentProfile s WHERE s.active = true")
+    // Fetch only active students
     List<StudentProfile> findByActiveTrue();
 
-    // Fetch students by class and active status
-    @Query("SELECT s FROM StudentProfile s WHERE s.classMaster = :classMaster AND s.active = :active")
-    List<StudentProfile> findByClassMasterAndActive(@Param("classMaster") ClassesMaster classMaster, @Param("active") Boolean active);
+    // Fetch by class + active status
+    List<StudentProfile> findByClassMasterAndActive(ClassesMaster classMaster, Boolean active);
+
+    // Unique checks
+    boolean existsByEmail(String email);
+    boolean existsByPhone(String phone);
+
+    // Unique checks excluding self (for edit)
+    boolean existsByEmailAndStudentIdNot(String email, Long studentId);
+    boolean existsByPhoneAndStudentIdNot(String phone, Long studentId);
 }

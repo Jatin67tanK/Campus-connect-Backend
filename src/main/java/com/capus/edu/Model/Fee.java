@@ -14,7 +14,13 @@ public class Fee {
     private StudentProfile student; // [cite: 211]
 
     private Double feeAmount; // [cite: 212]
-    private String feeStatus; // Paid/Unpaid [cite: 215]
+    // ✅ CHANGE: Use the Enum instead of String
+    @Enumerated(EnumType.STRING)
+    private FeeStatus feeStatus;
+
+    // ✅ Update your Getter and Setter
+    public FeeStatus getFeeStatus() { return feeStatus; }
+    public void setFeeStatus(FeeStatus feeStatus) { this.feeStatus = feeStatus; }
 
     public Fee() {
     }
@@ -43,11 +49,5 @@ public class Fee {
         this.feeAmount = feeAmount;
     }
 
-    public String getFeeStatus() {
-        return feeStatus;
-    }
 
-    public void setFeeStatus(String feeStatus) {
-        this.feeStatus = feeStatus;
-    }
 }

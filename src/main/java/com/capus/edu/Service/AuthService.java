@@ -29,8 +29,7 @@ public class AuthService {
     private TokenBlacklistService blacklistService;
 
     public ResponseDTO login(LoginDTO dto) {
-        User user = userRepo.findByEmail(dto.getEmail())
-                .orElse(null);
+        User user = userRepo.findByEmail(dto.getEmail());
 
         if (user == null || !passwordEncoder.matches(dto.getRawPassword(), user.getPassword())) {
             return new ResponseDTO("ERROR", "Invalid credentials", null);
@@ -56,8 +55,7 @@ public class AuthService {
     }
 
     public ResponseDTO changePassword(ChangePasswordDTO dto) {
-        User user = userRepo.findByEmail(dto.getEmail())
-                .orElse(null);
+        User user = userRepo.findByEmail(dto.getEmail());
         if(user == null) return new ResponseDTO("ERROR", "User not found", null);
 
         if(!passwordEncoder.matches(dto.getOldPassword(), user.getPassword()))
