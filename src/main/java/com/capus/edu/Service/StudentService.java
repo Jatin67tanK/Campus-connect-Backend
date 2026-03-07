@@ -4,23 +4,32 @@ import com.capus.edu.DTO.FeedbackDTO;
 import com.capus.edu.DTO.ResponseDTO;
 import com.capus.edu.DTO.StudentDTO;
 import com.capus.edu.Exceptions.NotFoundException;
-import com.capus.edu.Model.*;
-import com.capus.edu.Repository.*;
+import com.capus.edu.Model.ClassesMaster;
+import com.capus.edu.Model.Role;
+import com.capus.edu.Model.StudentProfile;
+import com.capus.edu.Model.User;
+import com.capus.edu.Repository.ClassesMasterRepo;
+import com.capus.edu.Repository.StudentRepo;
+import com.capus.edu.Repository.UserRepo;
 import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-
 @Service
+@AllArgsConstructor
 public class StudentService {
 
-    @Autowired StudentRepo studentRepo;
-    @Autowired UserRepo userRepo;
-    @Autowired ClassesMasterRepo classMasterRepo;
-
+    private final StudentRepo studentRepo;
+    private final UserRepo userRepo;
+    private final ClassesMasterRepo classMasterRepo;
+    private final EmailService emailService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Transactional
@@ -43,6 +52,10 @@ public class StudentService {
 
         // ── 3. EMAIL UNIQUENESS ────────────────────────────────────────────────
         if (studentRepo.existsByEmail(dto.getEmail())) {
+            return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
+        }
+
+        if (userRepo.existsByEmail(dto.getEmail())) {
             return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
         }
 
@@ -90,15 +103,22 @@ public class StudentService {
         student.setActive(true);
         studentRepo.save(student);
 
-        // ── 10. RETURN CREDENTIALS (show once) ────────────────────────────────
+        // ── 10. RETURN CREDENTIALS ────────────────────────────────────────────
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("studentId", studentId);
         result.put("rollNo", rollNo);
         result.put("username", username);
-        result.put("password", rawPassword); // show raw password ONCE on creation
+        result.put("password", rawPassword);
         result.put("course", classMaster.getCourse().getCourseName());
         result.put("semester", classMaster.getSemester());
         result.put("section", classMaster.getSection());
+
+        // ── 11. SEND ADMISSION EMAIL ──────────────────────────────────────────
+//        emailService.sendStudentAdmissionEmail(
+//                dto.getEmail(),
+//                dto.getFirstName() + " " + dto.getLastName(),
+//                result
+//        );
 
         return ResponseDTO.success("Student created successfully", result);
     }
@@ -127,8 +147,18 @@ public class StudentService {
         return ResponseDTO.success("Active students", studentRepo.findByActiveTrue());
     }
 
-    public ResponseDTO getAllStudents(){
-        return ResponseDTO.success("All Student", studentRepo.findAll());
+    public ResponseDTO getAllStudents(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("studentId").descending());
+        Page<StudentProfile> studentPage = studentRepo.findAll(pageable);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("students", studentPage.getContent());
+        result.put("currentPage", studentPage.getNumber());
+        result.put("totalPages", studentPage.getTotalPages());
+        result.put("totalElements", studentPage.getTotalElements());
+        result.put("pageSize", studentPage.getSize());
+
+        return ResponseDTO.success("All Students", result);
     }
 
     // ── HELPERS ───────────────────────────────────────────────────────────────

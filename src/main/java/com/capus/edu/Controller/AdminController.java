@@ -125,8 +125,10 @@ public class AdminController {
     }
 
     @GetMapping("/students/all")
-    public ResponseEntity<ResponseDTO> getAllStudents() {
-        return ResponseEntity.ok(studentService.getAllStudents());
+    public ResponseEntity<ResponseDTO> getAllStudents(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(studentService.getAllStudents(page, size));
     }
 
     @GetMapping("/students/by-class/{classId}")

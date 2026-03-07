@@ -1,7 +1,15 @@
 package com.capus.edu.DTO;
 
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class ResponseDTO {
 
     private String status;        // SUCCESS / ERROR
@@ -9,9 +17,7 @@ public class ResponseDTO {
     private Object data;          // result data (optional)
     private List<String> errors;  // validation errors (optional)
 
-    public ResponseDTO() {
 
-    }
 
     public ResponseDTO(String status, String message, List<String> errors) {
         this.status = status;
@@ -29,9 +35,7 @@ public class ResponseDTO {
 
 
 
-    public String getStatus() {
-        return status;
-    }
+
 
     public static ResponseDTO success(String message, Object data) {
         return new ResponseDTO("SUCCESS", message, data);
@@ -43,31 +47,5 @@ public class ResponseDTO {
     }
 
 
-    public void setStatus(String status) {
-        this.status = status;
-    }
 
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public List<String> getErrors() {
-        return errors;
-    }
-
-    public void setErrors(List<String> errors) {
-        this.errors = errors;
-    }
-
-    public Object getData() {
-        return data;
-    }
-
-    public void setData(Object data) {
-        this.data = data;
-    }
 }

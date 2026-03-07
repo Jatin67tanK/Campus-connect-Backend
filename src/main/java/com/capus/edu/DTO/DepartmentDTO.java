@@ -1,7 +1,15 @@
 package com.capus.edu.DTO;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class DepartmentDTO {
 
     @NotBlank(message = "Department name is required")
@@ -9,11 +17,5 @@ public class DepartmentDTO {
 
     private Long hodId; // optional — assign HOD later
 
-    public DepartmentDTO() {}
 
-    public String getDepartmentName() { return departmentName; }
-    public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
-
-    public Long getHodId() { return hodId; }
-    public void setHodId(Long hodId) { this.hodId = hodId; }
 }
