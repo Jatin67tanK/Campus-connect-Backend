@@ -1,7 +1,15 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "timetable")
 public class Timetable {
@@ -25,56 +33,4 @@ public class Timetable {
     private String day;        // Monday, Tuesday...
     private String timeSlot;   // 10:00 - 11:00
 
-    // getters & setters
-
-    public Timetable() {
-    }
-
-    public Long getTimetableId() {
-        return timetableId;
-    }
-
-    public void setTimetableId(Long timetableId) {
-        this.timetableId = timetableId;
-    }
-
-    public ClassesMaster getClassMaster() {
-        return classMaster;
-    }
-
-    public void setClassMaster(ClassesMaster classMaster) {
-        this.classMaster = classMaster;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
-    public FacultyProfile getFaculty() {
-        return faculty;
-    }
-
-    public void setFaculty(FacultyProfile faculty) {
-        this.faculty = faculty;
-    }
-
-    public String getDay() {
-        return day;
-    }
-
-    public void setDay(String day) {
-        this.day = day;
-    }
-
-    public String getTimeSlot() {
-        return timeSlot;
-    }
-
-    public void setTimeSlot(String timeSlot) {
-        this.timeSlot = timeSlot;
-    }
 }

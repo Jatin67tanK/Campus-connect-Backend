@@ -2,6 +2,15 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(
         name = "student_profile",
@@ -48,45 +57,5 @@ public class StudentProfile {
     @Column(name = "isactive")
     private Boolean active;
 
-    // getters and setters for ALL fields
-    public Long getStudentId() { return studentId; }
-    public void setStudentId(Long studentId) { this.studentId = studentId; }
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
-
-    public Integer getRollNo() { return rollNo; }
-    public void setRollNo(Integer rollNo) { this.rollNo = rollNo; }
-
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
-
-    public String getFatherName() { return fatherName; }
-    public void setFatherName(String fatherName) { this.fatherName = fatherName; }
-
-    public String getMotherName() { return motherName; }
-    public void setMotherName(String motherName) { this.motherName = motherName; }
-
-    public ClassesMaster getClassMaster() { return classMaster; }
-    public void setClassMaster(ClassesMaster classMaster) { this.classMaster = classMaster; }
-
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
-    public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
-
-    public String getAddress() { return address; }
-    public void setAddress(String address) { this.address = address; }
-
-    public String getEnrollmentNo() { return enrollmentNo; }
-    public void setEnrollmentNo(String enrollmentNo) { this.enrollmentNo = enrollmentNo; }
-
-    public Boolean getActive() { return active; }
-    public void setActive(Boolean active) { this.active = active; }
-
-    public StudentProfile() {}
 }

@@ -4,7 +4,15 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "tblclasses")
 public class ClassesMaster {
@@ -28,20 +36,5 @@ public class ClassesMaster {
     @JsonIgnore // <--- Add this line
     private List<Subject> subjects;
 
-    public ClassesMaster() {}
 
-    public Long getClassId() { return classId; }
-    public void setClassId(Long classId) { this.classId = classId; }
-
-    public String getSection() { return section; }
-    public void setSection(String section) { this.section = section; }
-
-    public Integer getSemester() { return semester; }
-    public void setSemester(Integer semester) { this.semester = semester; }
-
-    public Integer getMaxCapacity() { return maxCapacity; }
-    public void setMaxCapacity(Integer maxCapacity) { this.maxCapacity = maxCapacity; }
-
-    public Course getCourse() { return course; }
-    public void setCourse(Course course) { this.course = course; }
 }

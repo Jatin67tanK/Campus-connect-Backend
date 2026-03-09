@@ -5,6 +5,15 @@ import com.capus.edu.Model.Subject;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "study_material")
 public class StudyMaterial {
@@ -18,7 +27,6 @@ public class StudyMaterial {
     private Subject subject;
 
     private String materialTitle;
-
     private String filePath;
 
     @ManyToOne
@@ -27,57 +35,5 @@ public class StudyMaterial {
 
     private LocalDateTime uploadedAt;
 
-    // getters & setters
 
-
-    public StudyMaterial() {
-    }
-
-    public Long getMaterialId() {
-        return materialId;
-    }
-
-    public void setMaterialId(Long materialId) {
-        this.materialId = materialId;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
-    public String getMaterialTitle() {
-        return materialTitle;
-    }
-
-    public void setMaterialTitle(String materialTitle) {
-        this.materialTitle = materialTitle;
-    }
-
-    public String getFilePath() {
-        return filePath;
-    }
-
-    public void setFilePath(String filePath) {
-        this.filePath = filePath;
-    }
-
-    public FacultyProfile getUploadedBy() {
-        return uploadedBy;
-    }
-
-    public void setUploadedBy(FacultyProfile uploadedBy) {
-        this.uploadedBy = uploadedBy;
-    }
-
-    public LocalDateTime getUploadedAt() {
-        return uploadedAt;
-    }
-
-    public void setUploadedAt(LocalDateTime uploadedAt) {
-        this.uploadedAt = uploadedAt;
-    }
 }

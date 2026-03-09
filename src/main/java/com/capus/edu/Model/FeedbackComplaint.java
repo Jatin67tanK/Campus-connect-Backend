@@ -3,7 +3,15 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "feedback_complaints")
 public class FeedbackComplaint {
@@ -23,50 +31,6 @@ public class FeedbackComplaint {
 
     private LocalDateTime submittedAt;
 
-    // getters & setters
 
-
-    public FeedbackComplaint() {
-    }
-
-    public Long getFeedbackId() {
-        return feedbackId;
-    }
-
-    public void setFeedbackId(Long feedbackId) {
-        this.feedbackId = feedbackId;
-    }
-
-    public StudentProfile getStudent() {
-        return student;
-    }
-
-    public void setStudent(StudentProfile student) {
-        this.student = student;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public LocalDateTime getSubmittedAt() {
-        return submittedAt;
-    }
-
-    public void setSubmittedAt(LocalDateTime submittedAt) {
-        this.submittedAt = submittedAt;
-    }
 }
 

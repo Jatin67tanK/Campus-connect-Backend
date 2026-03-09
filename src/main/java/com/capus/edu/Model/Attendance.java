@@ -1,9 +1,16 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDate;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "attendance")
 public class Attendance {
@@ -22,46 +29,5 @@ public class Attendance {
     private LocalDate attendanceDate; // [cite: 131]
     private String attendanceStatus; // Present/Absent [cite: 133]
 
-    public Attendance() {
-    }
 
-    public Long getAttendanceId() {
-        return attendanceId;
-    }
-
-    public void setAttendanceId(Long attendanceId) {
-        this.attendanceId = attendanceId;
-    }
-
-    public StudentProfile getStudent() {
-        return student;
-    }
-
-    public void setStudent(StudentProfile student) {
-        this.student = student;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
-    public LocalDate getAttendanceDate() {
-        return attendanceDate;
-    }
-
-    public void setAttendanceDate(LocalDate attendanceDate) {
-        this.attendanceDate = attendanceDate;
-    }
-
-    public String getAttendanceStatus() {
-        return attendanceStatus;
-    }
-
-    public void setAttendanceStatus(String attendanceStatus) {
-        this.attendanceStatus = attendanceStatus;
-    }
 }

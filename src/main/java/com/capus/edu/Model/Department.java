@@ -2,6 +2,15 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "tbl_department")
 public class Department {
@@ -17,14 +26,5 @@ public class Department {
     @JoinColumn(name = "hod_id")
     private HodProfile hod;
 
-    public Department() {}
 
-    public Long getDepartmentId() { return departmentId; }
-    public void setDepartmentId(Long departmentId) { this.departmentId = departmentId; }
-
-    public String getDepartmentName() { return departmentName; }
-    public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
-
-    public HodProfile getHod() { return hod; }
-    public void setHod(HodProfile hod) { this.hod = hod; }
 }

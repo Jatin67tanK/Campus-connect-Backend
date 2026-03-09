@@ -3,6 +3,15 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "help_support")
 public class HelpSupport {
@@ -14,33 +23,5 @@ public class HelpSupport {
     private String contactEmail;
     private String contactPhone;
 
-    // getters & setters
 
-
-    public HelpSupport() {
-    }
-
-    public Long getSupportId() {
-        return supportId;
-    }
-
-    public void setSupportId(Long supportId) {
-        this.supportId = supportId;
-    }
-
-    public String getContactEmail() {
-        return contactEmail;
-    }
-
-    public void setContactEmail(String contactEmail) {
-        this.contactEmail = contactEmail;
-    }
-
-    public String getContactPhone() {
-        return contactPhone;
-    }
-
-    public void setContactPhone(String contactPhone) {
-        this.contactPhone = contactPhone;
-    }
 }
