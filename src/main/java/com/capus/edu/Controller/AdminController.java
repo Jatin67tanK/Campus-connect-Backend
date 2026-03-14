@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.Map;
 
 @CrossOrigin(origins = "http://localhost:3000")
@@ -23,8 +24,37 @@ public class AdminController {
     private final AdminService adminService;
     private final DepartmentService departmentService;
     private final FacultyService facultyService;
+    private final ClassesMasterService classesMasterService;
     private final SubjectService subjectService;
     private final HodService hodService;
+    private final NoticeService noticeService;
+
+    // ═══════════════════════════════════════════════
+    // Notice
+    // ═══════════════════════════════════════════════
+    @GetMapping("/notices")
+    public ResponseEntity<ResponseDTO> getAll() {
+        return ResponseEntity.ok(noticeService.getAllNotices());
+    }
+
+    @PostMapping("/notice")
+    public ResponseEntity<ResponseDTO> create(
+            @RequestBody NoticeDTO dto,
+            Principal principal) {
+        return ResponseEntity.ok(noticeService.createNotice(dto, principal.getName()));
+    }
+
+    @PutMapping("/notice/{id}")
+    public ResponseEntity<ResponseDTO> update(
+            @PathVariable Long id,
+            @RequestBody NoticeDTO dto) {
+        return ResponseEntity.ok(noticeService.updateNotice(id, dto));
+    }
+
+    @DeleteMapping("/notice/{id}")
+    public ResponseEntity<ResponseDTO> delete(@PathVariable Long id) {
+        return ResponseEntity.ok(noticeService.deleteNotice(id));
+    }
 
     // ═══════════════════════════════════════════════
     // DASHBOARD
@@ -182,6 +212,10 @@ public class AdminController {
         public ResponseDTO getAllFaculties() {
             return facultyService.getAllFaculties();
         }
+    @GetMapping("/classes")
+    public ResponseEntity<ResponseDTO> getAllClasses() {
+        return ResponseEntity.ok(classesMasterService.getAllClasses());
+    }
         @PostMapping("/create-faculty")
         public ResponseDTO createFaculty(@RequestBody FacultyDTO dto) {
             return facultyService.createFaculty(dto);

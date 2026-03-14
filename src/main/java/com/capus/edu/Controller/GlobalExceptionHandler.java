@@ -16,10 +16,9 @@ import java.util.List;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<?> handleNotFound(UserException e){
-
-        ErrorResponse error = new ErrorResponse(e.getMessage(),"Not found", LocalDateTime.now());
-        return  new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> handleNotFound(NotFoundException e) {  // ← was UserException
+        ErrorResponse error = new ErrorResponse(e.getMessage(), "Not found", LocalDateTime.now());
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ResponseDTO> handleIllegalArgument(IllegalArgumentException ex) {

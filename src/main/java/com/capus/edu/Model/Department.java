@@ -1,16 +1,14 @@
 package com.capus.edu.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "tbl_department")
 public class Department {
@@ -24,6 +22,7 @@ public class Department {
 
     @OneToOne
     @JoinColumn(name = "hod_id")
+    @JsonIgnoreProperties({"user", "department"})
     private HodProfile hod;
 
 

@@ -1,15 +1,15 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "timetable")
 public class Timetable {
@@ -30,7 +30,7 @@ public class Timetable {
     @JoinColumn(name = "faculty_id", nullable = false)
     private FacultyProfile faculty;
 
-    private String day;        // Monday, Tuesday...
-    private String timeSlot;   // 10:00 - 11:00
-
+    private String day;       // Mon, Tue, Wed...
+    private String timeSlot;  // 09:00 - 10:30
+    private String room;      // L-204, Lab-01...
 }

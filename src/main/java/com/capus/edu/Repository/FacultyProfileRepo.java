@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface FacultyProfileRepo extends JpaRepository<FacultyProfile,Long> {
+    boolean existsByPhone(String phone);
 }

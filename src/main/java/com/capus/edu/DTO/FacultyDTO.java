@@ -4,6 +4,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -13,6 +15,6 @@ public class FacultyDTO {
     private String department;
     private String email;
     private String phone;
-    private Long classId;
+    private List<Long> classIds;
 
 }

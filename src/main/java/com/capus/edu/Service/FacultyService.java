@@ -1,18 +1,22 @@
 package com.capus.edu.Service;
 
-import com.capus.edu.DTO.*;
+import com.capus.edu.DTO.FacultyDTO;
+import com.capus.edu.DTO.ResponseDTO;
+import com.capus.edu.DTO.SubjectDTO;
 import com.capus.edu.Exceptions.NotFoundException;
-import com.capus.edu.Model.*;
+import com.capus.edu.Model.ClassesMaster;
+import com.capus.edu.Model.FacultyProfile;
+import com.capus.edu.Model.Role;
+import com.capus.edu.Model.User;
 import com.capus.edu.Repository.*;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,120 +31,78 @@ public class FacultyService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final ClassesMasterRepo classesMasterRepo;
 
-    // ✅ Fetch faculty profile
-    public ResponseDTO getFacultyProfile(Long facultyId) {
-        FacultyProfile faculty = facultyRepo.findById(facultyId)
-                .orElseThrow(() -> new NotFoundException("Faculty not found with ID: " + facultyId));
-
-        return ResponseDTO.success("Faculty profile fetched successfully", faculty);
-    }
-
-        // ✅ Fetch subjects assigned to faculty
-        public List<SubjectDTO> getFacultySubjects(Long facultyId) {
-            FacultyProfile faculty = facultyRepo.findById(facultyId)
-                    .orElseThrow(() -> new NotFoundException("Faculty not found"));
-
-            List<Subject> subjects = subjectRepo.findByFaculty(faculty);
-
-            return subjects.stream()
-                    .map(s -> {
-                        SubjectDTO dto = new SubjectDTO();
-                        dto.setSubjectId(s.getSubjectId());
-                        dto.setSubjectName(s.getSubjectName());
-                        dto.setCourseId(s.getClassMaster().getCourse().getCourseId());
-                        dto.setSemester(String.valueOf(s.getClassMaster().getSemester()));
-                        return dto;
-                    })
-                    .collect(Collectors.toList());
-        }
-
-    // ✅ Fetch assignments uploaded by faculty
-    public ResponseDTO getAssignmentsByFaculty(Long facultyId) {
-        FacultyProfile faculty = facultyRepo.findById(facultyId)
-                .orElseThrow(() -> new NotFoundException("Faculty not found with ID: " + facultyId));
-
-        List<AssignmentDTO> assignments = assignmentRepo.findByUploadedBy(faculty)
-                .stream()
-                .map(a -> new AssignmentDTO(
-                        a.getAssignmentId(),
-                        a.getAssignmentTitle(),
-                        a.getFilePath(),
-                        a.getSubject().getSubjectName()
-                ))
-                .collect(Collectors.toList());
-
-        return ResponseDTO.success("Assignments fetched successfully", assignments);
-    }
-
-    // ✅ Fetch study materials uploaded by faculty
-    public ResponseDTO getMaterialsByFaculty(Long facultyId) {
-        FacultyProfile faculty = facultyRepo.findById(facultyId)
-                .orElseThrow(() -> new NotFoundException("Faculty not found with ID: " + facultyId));
-
-        List<StudyMaterialDTO> materials = studyMaterialRepo.findByUploadedBy(faculty)
-                .stream()
-                .map(m -> new StudyMaterialDTO(
-                        m.getMaterialId(),
-                        m.getMaterialTitle(),
-                        m.getFilePath(),
-                        m.getSubject().getSubjectName()
-                ))
-                .collect(Collectors.toList());
-
-        return ResponseDTO.success("Study materials fetched successfully", materials);
-    }
-
     public ResponseDTO getAllFaculties() {
         return ResponseDTO.success("Faculties fetched", facultyRepo.findAll());
     }
 
+    public ResponseDTO getFacultyProfile(Long facultyId) {
+        FacultyProfile faculty = facultyRepo.findById(facultyId)
+                .orElseThrow(() -> new NotFoundException("Faculty not found"));
+        return ResponseDTO.success("Faculty profile fetched", faculty);
+    }
 
     @Transactional
     public ResponseDTO createFaculty(FacultyDTO dto) {
 
-        // 1. Email uniqueness
+        // ── 1. EMAIL UNIQUENESS ────────────────────────────────────────────
         if (userRepo.existsByEmail(dto.getEmail())) {
             return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
         }
 
-        // 2. Generate username and password
-        String username = dto.getFacultyName().toLowerCase().replace(" ", ".")
+        // ── 2. PHONE UNIQUENESS ────────────────────────────────────────────
+        if (facultyRepo.existsByPhone(dto.getPhone())) {
+            return ResponseDTO.error("Phone already registered: " + dto.getPhone(), null);
+        }
+
+        // ── 3. USERNAME (collision-safe retry loop) ────────────────────────
+        String base = dto.getFacultyName().toLowerCase().replace(" ", ".")
                 + dto.getPhone().substring(dto.getPhone().length() - 2);
+        String username = base;
+        int attempt = 0;
+        while (userRepo.existsByUsername(username)) {
+            attempt++;
+            username = base + attempt;
+        }
+
+        // ── 4. PASSWORD ────────────────────────────────────────────────────
         String rawPassword = dto.getFacultyName().substring(0, 2)
                 + "@" + dto.getPhone().substring(dto.getPhone().length() - 4);
 
-        // Handle username collision
-        if (userRepo.existsByUsername(username)) {
-            username = username + (int)(Math.random() * 90 + 10);
-        }
-
-        // 3. Save User
+        // ── 5. SAVE USER ───────────────────────────────────────────────────
         User user = new User();
         user.setUsername(username);
         user.setEmail(dto.getEmail());
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setRole(Role.FACULTY);
+        user.setActive(true);
         user = userRepo.save(user);
 
-        // 4. Save FacultyProfile
-        FacultyProfile faculty = new FacultyProfile();
-        if (dto.getClassId() != null) {
-            ClassesMaster classMaster = classesMasterRepo.findById(dto.getClassId())
-                    .orElseThrow(() -> new RuntimeException("Class not found"));
-            faculty.setClassMaster(classMaster);
+        // ── 6. RESOLVE ASSIGNED CLASSES ────────────────────────────────────
+        List<ClassesMaster> assignedClasses = new ArrayList<>();
+        if (dto.getClassIds() != null && !dto.getClassIds().isEmpty()) {
+            assignedClasses = classesMasterRepo.findAllById(dto.getClassIds());
         }
+
+        // ── 7. SAVE FACULTY PROFILE ────────────────────────────────────────
+        FacultyProfile faculty = new FacultyProfile();
         faculty.setUser(user);
         faculty.setFacultyName(dto.getFacultyName());
         faculty.setDepartment(dto.getDepartment());
-        faculty.setPhone(dto.getPhone());  // ← ADD THIS LINE
+        faculty.setPhone(dto.getPhone());
+        faculty.setAssignedClasses(assignedClasses);
         facultyRepo.save(faculty);
 
-        // 5. Return credentials
-            Map<String, Object> result = new LinkedHashMap<>();
+        // ── 8. RETURN CREDENTIALS ──────────────────────────────────────────
+        LinkedHashMap<Object, Object> result = new LinkedHashMap<>();
         result.put("facultyId", faculty.getFacultyId());
         result.put("username", username);
         result.put("password", rawPassword);
         result.put("department", dto.getDepartment());
+        result.put("assignedClasses", assignedClasses.stream()
+                .map(c -> c.getCourse().getCourseName()
+                        + " Sem " + c.getSemester()
+                        + " Sec " + c.getSection())
+                .toList());
 
         return ResponseDTO.success("Faculty created successfully", result);
     }
@@ -148,30 +110,55 @@ public class FacultyService {
     @Transactional
     public ResponseDTO updateFaculty(Long facultyId, FacultyDTO dto) {
         FacultyProfile faculty = facultyRepo.findById(facultyId)
-                .orElseThrow(() -> new RuntimeException("Faculty not found"));
-        if (dto.getClassId() != null) {
-            ClassesMaster classMaster = classesMasterRepo.findById(dto.getClassId())
-                    .orElseThrow(() -> new RuntimeException("Class not found"));
-            faculty.setClassMaster(classMaster);
+                .orElseThrow(() -> new NotFoundException("Faculty not found"));
+
+        // ── EMAIL UNIQUENESS (exclude self via user) ───────────────────────
+        User user = faculty.getUser();
+        if (!user.getEmail().equals(dto.getEmail())
+                && userRepo.existsByEmail(dto.getEmail())) {
+            return ResponseDTO.error("Email already in use: " + dto.getEmail(), null);
         }
+
+        // ── UPDATE CLASSES ─────────────────────────────────────────────────
+        if (dto.getClassIds() != null) {
+            List<ClassesMaster> classes = classesMasterRepo.findAllById(dto.getClassIds());
+            faculty.setAssignedClasses(classes);
+        }
+
         faculty.setFacultyName(dto.getFacultyName());
         faculty.setDepartment(dto.getDepartment());
         faculty.setPhone(dto.getPhone());
 
-        if (dto.getEmail() != null) {
-            faculty.getUser().setEmail(dto.getEmail());
-        }
+        // sync email to user table too
+        user.setEmail(dto.getEmail());
+        userRepo.save(user);
 
         facultyRepo.save(faculty);
-        return ResponseDTO.success("Faculty updated successfully", faculty);
+        return ResponseDTO.success("Faculty updated successfully", null);
     }
 
     public ResponseDTO toggleFacultyStatus(Long facultyId) {
         FacultyProfile faculty = facultyRepo.findById(facultyId)
-                .orElseThrow(() -> new RuntimeException("Faculty not found"));
+                .orElseThrow(() -> new NotFoundException("Faculty not found"));
         User user = faculty.getUser();
         user.setActive(!user.getActive());
-        facultyRepo.save(faculty);
-        return ResponseDTO.success("Faculty status toggled", null);
+        userRepo.save(user); // save to userRepo explicitly
+        return ResponseDTO.success(
+                "Faculty status " + (user.getActive() ? "activated" : "deactivated"), null);
+    }
+
+    public List<SubjectDTO> getFacultySubjects(Long facultyId) {
+        FacultyProfile faculty = facultyRepo.findById(facultyId)
+                .orElseThrow(() -> new NotFoundException("Faculty not found"));
+        return subjectRepo.findByFaculty(faculty).stream()
+                .map(s -> {
+                    SubjectDTO dto = new SubjectDTO();
+                    dto.setSubjectId(s.getSubjectId());
+                    dto.setSubjectName(s.getSubjectName());
+                    dto.setCourseId(s.getClassMaster().getCourse().getCourseId());
+                    dto.setSemester(String.valueOf(s.getClassMaster().getSemester()));
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 }

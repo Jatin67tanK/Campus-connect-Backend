@@ -2,16 +2,13 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
-@NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
+@NoArgsConstructor
 @Table(name = "fees")
 public class Fee {
     @Id
@@ -26,7 +23,7 @@ public class Fee {
     // CHANGE: Use the Enum instead of String
     @Enumerated(EnumType.STRING)
     private FeeStatus feeStatus;
-
+    private String transactionType;
 
 
 

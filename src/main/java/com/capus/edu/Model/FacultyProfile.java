@@ -1,12 +1,13 @@
 package com.capus.edu.Model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -19,25 +20,24 @@ public class FacultyProfile {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "faculty_id")
     private Long facultyId;
+
+    private String facultyName;
+    private String department;
+    private String phone;
 
     @OneToOne
     @JoinColumn(name = "user_id")
+    @JsonIgnoreProperties({"password", "role"})
     private User user;
 
-    private String phone;
-
-    @Column(name = "faculty_name")
-    private String facultyName;
-
-    private String department;
-
-    @OneToMany(mappedBy = "faculty")
-    @JsonIgnore // <--- Add this line
-    private List<Subject> subjects;
-
-    @ManyToOne
-    @JoinColumn(name = "class_id")
-    private ClassesMaster classMaster;
+    // ── REPLACE single class_id with join table ────────────────────────
+    @ManyToMany
+    @JoinTable(
+            name = "faculty_class",
+            joinColumns = @JoinColumn(name = "faculty_id"),
+            inverseJoinColumns = @JoinColumn(name = "class_id")
+    )
+    @JsonIgnoreProperties({"subjects", "students"})
+    private List<ClassesMaster> assignedClasses = new ArrayList<>();
 }

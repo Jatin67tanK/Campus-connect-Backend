@@ -38,14 +38,14 @@
                             .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
 
                             .requestMatchers("/u/create-student").hasAnyAuthority("ROLE_ADMIN", "ROLE_HOD")
-                            .requestMatchers("/student/**").authenticated()
+                            .requestMatchers("/student/**").hasAuthority("ROLE_STUDENT")
                             .anyRequest().authenticated()
                     )
                     .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                     .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
             return http.build();
-        }
+}
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
             CorsConfiguration configuration = new CorsConfiguration();

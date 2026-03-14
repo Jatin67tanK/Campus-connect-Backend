@@ -4,15 +4,11 @@ import com.capus.edu.DTO.FeedbackDTO;
 import com.capus.edu.DTO.ResponseDTO;
 import com.capus.edu.DTO.StudentDTO;
 import com.capus.edu.Exceptions.NotFoundException;
-import com.capus.edu.Model.ClassesMaster;
-import com.capus.edu.Model.Role;
-import com.capus.edu.Model.StudentProfile;
-import com.capus.edu.Model.User;
-import com.capus.edu.Repository.ClassesMasterRepo;
-import com.capus.edu.Repository.StudentRepo;
-import com.capus.edu.Repository.UserRepo;
+import com.capus.edu.Model.*;
+import com.capus.edu.Repository.*;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.springframework.core.io.support.SpringFactoriesLoader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 @Service
 @AllArgsConstructor
@@ -28,6 +25,8 @@ public class StudentService {
 
     private final StudentRepo studentRepo;
     private final UserRepo userRepo;
+    private final FeeRepo feeRepo;
+    private final TimetableRepo timetableRepo;
     private final ClassesMasterRepo classMasterRepo;
     private final EmailService emailService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -35,9 +34,10 @@ public class StudentService {
     @Transactional
     public ResponseDTO createStudent(StudentDTO dto) {
 
-        // ── 1. CLASS EXISTS (no ghost admissions) ──────────────────────────────
+        // ── 1. CLASS EXISTS ────────────────────────────────────────────────────
         ClassesMaster classMaster = classMasterRepo.findById(dto.getClassId())
-                .orElseThrow(() -> new NotFoundException("Class not found. Cannot admit student to a non-existent class."));
+                .orElseThrow(() -> new NotFoundException(
+                        "Class not found. Cannot admit student to a non-existent class."));
 
         // ── 2. CLASS CAPACITY CHECK ────────────────────────────────────────────
         long currentCount = studentRepo.countByClassMaster(classMaster);
@@ -46,16 +46,11 @@ public class StudentService {
                     "Class is full. Max capacity of " + classMaster.getMaxCapacity() +
                             " reached for " + classMaster.getCourse().getCourseName() +
                             " Sem " + classMaster.getSemester() +
-                            " Section " + classMaster.getSection(), null
-            );
+                            " Section " + classMaster.getSection(), null);
         }
 
-        // ── 3. EMAIL UNIQUENESS ────────────────────────────────────────────────
-        if (studentRepo.existsByEmail(dto.getEmail())) {
-            return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
-        }
-
-        if (userRepo.existsByEmail(dto.getEmail())) {
+        // ── 3. EMAIL UNIQUENESS (both tables) ──────────────────────────────────
+        if (studentRepo.existsByEmail(dto.getEmail()) || userRepo.existsByEmail(dto.getEmail())) {
             return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
         }
 
@@ -64,23 +59,27 @@ public class StudentService {
             return ResponseDTO.error("Phone already registered: " + dto.getPhone(), null);
         }
 
-        // ── 5. GENERATE USERNAME + PASSWORD ───────────────────────────────────
-        String username = generateUsername(dto.getFirstName(), dto.getLastName(), dto.getPhone());
-        String rawPassword = generatePassword(dto.getFirstName(), dto.getLastName(), dto.getPhone());
-
-        // Username collision: append random suffix if taken
-        if (userRepo.existsByUsername(username)) {
-            username = username + (int)(Math.random() * 90 + 10); // e.g. mj4523
+        // ── 5. GENERATE USERNAME (collision-safe retry loop) ───────────────────
+        String baseUsername = generateUsername(dto.getFirstName(), dto.getLastName(), dto.getPhone());
+        String username = baseUsername;
+        int attempt = 0;
+        while (userRepo.existsByUsername(username)) {
+            attempt++;
+            username = baseUsername + attempt; // e.g. mj1, mj2, mj3
         }
 
-        // ── 6. ROLL NUMBER (resets per class) ─────────────────────────────────
-        // Count active + inactive students in THIS specific class
+        // ── 6. ROLL NUMBER (per-class, counts only active students) ───────────
+        // Using currentCount (active only) keeps roll numbers compact and meaningful
         Integer rollNo = (int) currentCount + 1;
 
-        // ── 7. STUDENT ID (year + 3-digit sequence) ───────────────────────────
+        // ── 7. STUDENT ID (year + 5-digit sequence, collision-safe) ───────────
+        // Uses max studentId in DB instead of count() to survive deletions
         Long studentId = generateStudentId();
 
-        // ── 8. SAVE USER ──────────────────────────────────────────────────────
+        // ── 8. PASSWORD ────────────────────────────────────────────────────────
+        String rawPassword = generatePassword(dto.getFirstName(), dto.getLastName(), dto.getPhone());
+
+        // ── 9. SAVE USER ───────────────────────────────────────────────────────
         User user = new User();
         user.setUsername(username);
         user.setEmail(dto.getEmail());
@@ -88,7 +87,8 @@ public class StudentService {
         user.setRole(Role.STUDENT);
         user = userRepo.save(user);
 
-        // ── 9. SAVE STUDENT PROFILE ───────────────────────────────────────────
+        // ── 10. SAVE STUDENT PROFILE ───────────────────────────────────────────
+        // If this save throws, @Transactional rolls back the User save too
         StudentProfile student = new StudentProfile();
         student.setStudentId(studentId);
         student.setUser(user);
@@ -103,7 +103,7 @@ public class StudentService {
         student.setActive(true);
         studentRepo.save(student);
 
-        // ── 10. RETURN CREDENTIALS ────────────────────────────────────────────
+        // ── 11. BUILD RESPONSE (no raw password in payload) ────────────────────
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("studentId", studentId);
         result.put("rollNo", rollNo);
@@ -114,11 +114,20 @@ public class StudentService {
         result.put("section", classMaster.getSection());
 
         // ── 11. SEND ADMISSION EMAIL ──────────────────────────────────────────
-//        emailService.sendStudentAdmissionEmail(
-//                dto.getEmail(),
-//                dto.getFirstName() + " " + dto.getLastName(),
-//                result
-//        );
+        emailService.sendStudentAdmissionEmail(
+                dto.getEmail(),
+                dto.getFirstName() + " " + dto.getLastName(),
+                result
+        );
+
+
+        // ── AUTO-CREATE FEE RECORD ON ADMISSION ───────────────────────────────
+        Fee fee = new Fee();
+        fee.setStudent(student);
+        fee.setFeeAmount(classMaster.getCourse().getFeeAmount()); // add feeAmount to Course model
+        fee.setFeeStatus(FeeStatus.PENDING);
+        fee.setTransactionType(null);
+        feeRepo.save(fee);
 
         return ResponseDTO.success("Student created successfully", result);
     }
@@ -248,9 +257,16 @@ public class StudentService {
     }
 
     public ResponseDTO toggleStudentStatus(Long studentId) {
+
         StudentProfile student = studentRepo.findById(studentId)
                 .orElseThrow(() -> new NotFoundException("Student not found"));
+
+        User user = student.getUser();
+        user.setActive(!user.getActive());
+        userRepo.save(user);
+
         student.setActive(!student.getActive());
+
         studentRepo.save(student);
         return ResponseDTO.success(
                 "Student status updated to " + (student.getActive() ? "Active" : "Inactive"),
@@ -260,22 +276,27 @@ public class StudentService {
 
     @Transactional
     public void updateStudent(Long studentId, StudentDTO dto) {
-        // 1. Fetch the existing student
-        StudentProfile student = studentRepo.findById(studentId)
-                .orElseThrow(() -> new RuntimeException("Student not found"));
 
-        // 2. 🔥 UNIQUE EMAIL CHECK
-        // If the email in the DTO is already used by someone else, throw an error
-        boolean emailExists = studentRepo.existsByEmailAndStudentIdNot(dto.getEmail(), studentId);
-        if (emailExists) {
-            throw new RuntimeException("Email '" + dto.getEmail() + "' is already in use by another student.");
+        // 1. Fetch student
+        StudentProfile student = studentRepo.findById(studentId)
+                .orElseThrow(() -> new NotFoundException("Student not found"));
+
+        // 2. Email uniqueness — check student table (exclude self)
+        if (studentRepo.existsByEmailAndStudentIdNot(dto.getEmail(), studentId)) {
+            throw new NotFoundException("Email '" + dto.getEmail() + "' is already in use.");
         }
 
-        // 3. Fetch the new ClassMaster
-        ClassesMaster newClass = classMasterRepo.findById(dto.getClassId())
-                .orElseThrow(() -> new RuntimeException("Class not found"));
+        // 3. Email uniqueness — check user table (exclude linked user)
+        User user = student.getUser();
+        if (!user.getEmail().equals(dto.getEmail()) && userRepo.existsByEmail(dto.getEmail())) {
+            throw new NotFoundException("Email '" + dto.getEmail() + "' is already in use.");
+        }
 
-        // 4. Update fields
+        // 4. Fetch new class
+        ClassesMaster newClass = classMasterRepo.findById(dto.getClassId())
+                .orElseThrow(() -> new NotFoundException("Class not found"));
+
+        // 5. Update both student + user email in sync
         student.setFirstName(dto.getFirstName());
         student.setLastName(dto.getLastName());
         student.setFatherName(dto.getFatherName());
@@ -285,7 +306,66 @@ public class StudentService {
         student.setAddress(dto.getAddress());
         student.setClassMaster(newClass);
 
-        // 5. Save
+        user.setEmail(dto.getEmail());  // keep both in sync
+
+        // 6. Save both
+        userRepo.save(user);
         studentRepo.save(student);
+    }
+
+    public ResponseDTO getStudentProfile(String username) {
+        // username comes from JWT via Principal
+        User user = userRepo.findByUsername(username);
+
+        StudentProfile student = studentRepo.findByUser(user)
+                .orElseThrow(() -> new NotFoundException("Student profile not found"));
+
+        Map<String, Object> profile = new LinkedHashMap<>();
+
+        // ── Personal Info ──────────────────────────────────────────────────
+        profile.put("studentId",   student.getStudentId());
+        profile.put("rollNo",      student.getRollNo());
+        profile.put("firstName",   student.getFirstName());
+        profile.put("lastName",    student.getLastName());
+        profile.put("fatherName",  student.getFatherName());
+        profile.put("motherName",  student.getMotherName());
+        profile.put("email",       student.getEmail());
+        profile.put("phone",       student.getPhone());
+        profile.put("address",     student.getAddress());
+        profile.put("active",      student.getActive());
+        profile.put("username",    user.getUsername());
+
+        // ── Academic Info ──────────────────────────────────────────────────
+        ClassesMaster cls = student.getClassMaster();
+        if (cls != null) {
+            profile.put("course",     cls.getCourse().getCourseName());
+            profile.put("semester",   cls.getSemester());
+            profile.put("section",    cls.getSection());
+            profile.put("department", cls.getCourse().getDepartment().getDepartmentName());
+        }
+
+        return ResponseDTO.success("Profile fetched", profile);
+    }
+
+    public ResponseDTO getMyTimetable(String username) {
+        User user = userRepo.findByUsername(username);
+
+        StudentProfile student = studentRepo.findByUser(user)
+                .orElseThrow(() -> new NotFoundException("Student profile not found"));
+
+        ClassesMaster classMaster = student.getClassMaster();
+        if (classMaster == null) {
+            return ResponseDTO.error("No class assigned to this student", null);
+        }
+
+        List<Timetable> entries = timetableRepo.findByClassMaster(classMaster);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("course",   classMaster.getCourse().getCourseName());
+        result.put("semester", classMaster.getSemester());
+        result.put("section",  classMaster.getSection());
+        result.put("entries",  entries);
+
+        return ResponseDTO.success("Timetable fetched", result);
     }
 }

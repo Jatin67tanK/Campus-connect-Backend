@@ -34,6 +34,7 @@ public class ClassesMasterService {
         cls.setCourse(byId.get());
         cls.setSemester(dto.getSemester());
         cls.setSection(dto.getSection());
+        cls.setMaxCapacity(dto.getMaxCapacity());
         classesRepo.save(cls);
         return ResponseDTO.success("Class created successfully", cls);
     }

@@ -15,6 +15,7 @@ public class FeeDTO {
     private Long feeId;
     private Double feeAmount;
     private FeeStatus feeStatus;
+    private String transactionType;
 
 }
 

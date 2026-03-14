@@ -22,7 +22,7 @@ public class UserService {
     // Login API
     public String login(UserDTO userDTO) {
         // Find user by email
-        User user = userRepo.findByEmail(userDTO.getEmail());
+        User user = userRepo.findByEmail(userDTO.getEmail()).orElseThrow(()-> new RuntimeException("User not found"));;
 
         // Check if user exists and password matches
         if(user == null || !passwordEncoder.matches(userDTO.getRawPassword(), user.getPassword())) {

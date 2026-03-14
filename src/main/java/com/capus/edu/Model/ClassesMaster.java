@@ -1,18 +1,17 @@
 package com.capus.edu.Model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 import java.util.List;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "tblclasses")
 public class ClassesMaster {
@@ -25,11 +24,12 @@ public class ClassesMaster {
     private String section;
     private Integer semester;
 
-    @Column(name = "maxCapacity")  // ← exact DB column name
+    @Column(name = "max_capacity")  // ← exact DB column name
     private Integer maxCapacity;
 
     @ManyToOne
     @JoinColumn(name = "course_id", nullable = false)
+    @JsonIgnoreProperties({"department"})
     private Course course;
 
     @OneToMany(mappedBy = "classMaster")

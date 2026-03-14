@@ -1,15 +1,13 @@
 package com.capus.edu.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "tbl_course")
 public class Course {
@@ -23,6 +21,9 @@ public class Course {
 
     @ManyToOne
     @JoinColumn(name = "department_id", nullable = false)
+    @JsonIgnoreProperties({"hod", "courses"})
     private Department department;
 
+    @Column(nullable = false)
+    private Double feeAmount = 0.0;
 }

@@ -3,16 +3,28 @@ package com.capus.edu.Controller;
 
 import com.capus.edu.DTO.FeedbackDTO;
 import com.capus.edu.DTO.ResponseDTO;
+import com.capus.edu.Service.NoticeService;
 import com.capus.edu.Service.StudentService;
+import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/student")
+@AllArgsConstructor
 public class StudentController {
 
-    @Autowired
     private StudentService studentService;
+    private final NoticeService noticeService;
+
+
+    @GetMapping("/profile")
+    public ResponseEntity<ResponseDTO> getProfile(Principal principal) {
+        return ResponseEntity.ok(studentService.getStudentProfile(principal.getName()));
+    }
 
     @GetMapping("/profile/{id}")
     public ResponseDTO getProfile(@PathVariable Long id) {
@@ -62,6 +74,14 @@ public class StudentController {
     @PostMapping("/feedback/{id}")
     public ResponseDTO submitFeedback(@PathVariable Long id, @RequestBody FeedbackDTO dto) {
         return studentService.submitFeedback(id, dto);
+    }
+    @GetMapping("/timetable")
+    public ResponseEntity<ResponseDTO> getMyTimetable(Principal principal) {
+        return ResponseEntity.ok(studentService.getMyTimetable(principal.getName()));
+    }
+    @GetMapping("/notices")
+    public ResponseEntity<ResponseDTO> getAll() {
+        return ResponseEntity.ok(noticeService.getAllNotices());
     }
 
     @GetMapping("/feedback/{id}")

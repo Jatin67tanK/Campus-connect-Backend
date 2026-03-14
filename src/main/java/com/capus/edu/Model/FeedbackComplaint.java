@@ -3,15 +3,13 @@ package com.capus.edu.Model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "feedback_complaints")
 public class FeedbackComplaint {
@@ -31,6 +29,13 @@ public class FeedbackComplaint {
 
     private LocalDateTime submittedAt;
 
+    @Column(nullable = false)
+    private String readStatus = "Unread";  // "Read" or "Unread"
 
+    @PrePersist
+    protected void onCreate() {
+        this.submittedAt = LocalDateTime.now();
+        if (this.readStatus == null) this.readStatus = "Unread";
+    }
 }
 
