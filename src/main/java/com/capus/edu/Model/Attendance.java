@@ -1,9 +1,9 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
-import java.time.LocalDate;
-
 import lombok.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -12,20 +12,34 @@ import lombok.*;
 @Entity
 @Table(name = "attendance")
 public class Attendance {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long attendanceId; // [cite: 118]
+    private Long attendanceId;
 
     @ManyToOne
-    @JoinColumn(name = "student_id")
-    private StudentProfile student; // [cite: 122]
+    @JoinColumn(name = "student_id", nullable = false)
+    private StudentProfile student;
 
     @ManyToOne
-    @JoinColumn(name = "subject_id")
-    private Subject subject; // [cite: 125]
+    @JoinColumn(name = "subject_id", nullable = false)
+    private Subject subject;
 
-    private LocalDate attendanceDate; // [cite: 131]
-    private String attendanceStatus; // Present/Absent [cite: 133]
+    @Column(nullable = false)
+    private LocalDate attendanceDate;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AttendanceStatus attendanceStatus;
 
+    @ManyToOne
+    @JoinColumn(name = "marked_by")
+    private FacultyProfile markedBy;
+
+    private LocalDateTime markedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.markedAt = LocalDateTime.now();
+    }
 }

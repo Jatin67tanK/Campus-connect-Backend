@@ -1,28 +1,47 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
-@NoArgsConstructor
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "assignments")
 public class Assignment {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long assignmentId; // [cite: 141]
+    private Long assignmentId;
 
     @ManyToOne
-    @JoinColumn(name = "subject_id")
-    private Subject subject; // [cite: 143]
+    @JoinColumn(name = "subject_id", nullable = false)
+    private Subject subject;
 
-    private String assignmentTitle; // [cite: 145]
-    private String filePath; // PDF location [cite: 147]
+    @Column(nullable = false)
+    private String assignmentTitle;
+
+    @Column(length = 1000)
+    private String description;
+
+    @Column(nullable = false)
+    private String filePath;
+
+    @Column(nullable = false)
+    private LocalDate dueDate;
 
     @ManyToOne
-    @JoinColumn(name = "uploaded_by")
-    private FacultyProfile uploadedBy; // [cite: 149]
+    @JoinColumn(name = "uploaded_by", nullable = false)
+    private FacultyProfile uploadedBy;
+
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 }

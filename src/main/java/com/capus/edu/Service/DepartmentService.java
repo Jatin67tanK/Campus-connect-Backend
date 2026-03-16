@@ -23,17 +23,16 @@ import java.util.List;
 public class DepartmentService {
 
     private final DepartmentRepo departmentRepo;
-
     private final CourseRepo courseRepo;
     private final ClassesMasterRepo classesMasterRepo;
+    private final HodProfileRepo hodProfileRepo;
 
-    private final HodProfileRepo hodProfileRepo; // You already have this
-
-    // ===== DEPARTMENT CRUD =====
+    // ══════════════════════════════════════════════════════════════════════
+    // DEPARTMENT CRUD
+    // ══════════════════════════════════════════════════════════════════════
 
     @Transactional
     public ResponseDTO createDepartment(DepartmentDTO dto) {
-        // Duplicate check
         if (departmentRepo.existsByDepartmentName(dto.getDepartmentName())) {
             return ResponseDTO.error("Department already exists: " + dto.getDepartmentName(), null);
         }
@@ -41,7 +40,6 @@ public class DepartmentService {
         Department dept = new Department();
         dept.setDepartmentName(dto.getDepartmentName());
 
-        // Assign HOD if provided
         if (dto.getHodId() != null) {
             HodProfile hod = hodProfileRepo.findById(dto.getHodId())
                     .orElseThrow(() -> new NotFoundException("HOD not found with ID: " + dto.getHodId()));
@@ -68,7 +66,6 @@ public class DepartmentService {
         Department dept = departmentRepo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Department not found"));
 
-        // Check duplicate name only if name changed
         if (!dept.getDepartmentName().equalsIgnoreCase(dto.getDepartmentName())
                 && departmentRepo.existsByDepartmentName(dto.getDepartmentName())) {
             return ResponseDTO.error("Another department already exists with name: " + dto.getDepartmentName(), null);
@@ -76,13 +73,12 @@ public class DepartmentService {
 
         dept.setDepartmentName(dto.getDepartmentName());
 
-        // Update HOD
         if (dto.getHodId() != null) {
             HodProfile hod = hodProfileRepo.findById(dto.getHodId())
                     .orElseThrow(() -> new NotFoundException("HOD not found with ID: " + dto.getHodId()));
             dept.setHod(hod);
         } else {
-            dept.setHod(null); // Remove HOD assignment
+            dept.setHod(null);
         }
 
         departmentRepo.save(dept);
@@ -94,7 +90,6 @@ public class DepartmentService {
         Department dept = departmentRepo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Department not found"));
 
-        // Check if any courses exist under this department
         List<Course> courses = courseRepo.findByDepartment(dept);
         if (!courses.isEmpty()) {
             return ResponseDTO.error(
@@ -106,14 +101,15 @@ public class DepartmentService {
         return ResponseDTO.success("Department deleted successfully", null);
     }
 
-    // ===== COURSE CRUD =====
+    // ══════════════════════════════════════════════════════════════════════
+    // COURSE CRUD
+    // ══════════════════════════════════════════════════════════════════════
 
     @Transactional
     public ResponseDTO createCourse(CourseDTO dto) {
         Department dept = departmentRepo.findById(dto.getDepartmentId())
                 .orElseThrow(() -> new NotFoundException("Department not found"));
 
-        // Duplicate check: same course name in same department
         if (courseRepo.existsByCourseNameAndDepartment(dto.getCourseName(), dept)) {
             return ResponseDTO.error("Course '" + dto.getCourseName() + "' already exists in this department", null);
         }
@@ -121,6 +117,7 @@ public class DepartmentService {
         Course course = new Course();
         course.setCourseName(dto.getCourseName());
         course.setDepartment(dept);
+        course.setFeeAmount(dto.getFeeAmount() != null ? dto.getFeeAmount() : 0.0);
         courseRepo.save(course);
 
         return ResponseDTO.success("Course created successfully", course);
@@ -131,7 +128,6 @@ public class DepartmentService {
     }
 
     public ResponseDTO getCoursesByDepartment(Long departmentId) {
-        // Validate department exists
         departmentRepo.findById(departmentId)
                 .orElseThrow(() -> new NotFoundException("Department not found"));
 
@@ -140,14 +136,15 @@ public class DepartmentService {
     }
 
     @Transactional
-    public ResponseDTO updateCourse(Long courseId, CourseDTO dto) {
-        Course course = courseRepo.findById(courseId)
-                .orElseThrow(() -> new NotFoundException("Course not found"));
+    public ResponseDTO updateCourse(CourseDTO dto) {
+        // ✅ Change: Find by ID instead of Name for stability
+        Course course = courseRepo.findById(dto.getCourseId())
+                .orElseThrow(() -> new NotFoundException("Course not found with ID: " + dto.getCourseId()));
 
         Department dept = departmentRepo.findById(dto.getDepartmentId())
                 .orElseThrow(() -> new NotFoundException("Department not found"));
 
-        // Duplicate check excluding self
+        // Check if new name already exists in the same department (excluding itself)
         if (!course.getCourseName().equalsIgnoreCase(dto.getCourseName())
                 && courseRepo.existsByCourseNameAndDepartment(dto.getCourseName(), dept)) {
             return ResponseDTO.error("Course already exists in this department", null);
@@ -155,25 +152,36 @@ public class DepartmentService {
 
         course.setCourseName(dto.getCourseName());
         course.setDepartment(dept);
+        course.setFeeAmount(dto.getFeeAmount() != null ? dto.getFeeAmount() : course.getFeeAmount());
+
         courseRepo.save(course);
 
-        return ResponseDTO.success("Course updated successfully", course);
+        return ResponseDTO.success("Course updated successfully", null);
     }
-
+    // ✅ ADD THIS METHOD - WAS MISSING
     @Transactional
     public ResponseDTO deleteCourse(Long courseId) {
         Course course = courseRepo.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("Course not found"));
 
-        // Prevent delete if classes exist under this course
-        // (ClassesMasterRepo check — inject if needed)
+        // Check if any classes exist under this course
+        List<ClassesMaster> classes = classesMasterRepo.findByCourse_CourseId(courseId);
+        if (!classes.isEmpty()) {
+            return ResponseDTO.error(
+                    "Cannot delete course. " + classes.size() + " class(es) are linked to it. Remove classes first.",
+                    null
+            );
+        }
+
         courseRepo.delete(course);
         return ResponseDTO.success("Course deleted successfully", null);
     }
 
+    // ✅ ADD THIS METHOD - WAS MISSING
     public ResponseDTO getClassesByCourse(Long courseId) {
         Course course = courseRepo.findById(courseId)
                 .orElseThrow(() -> new NotFoundException("Course not found"));
+
         List<ClassesMaster> classes = classesMasterRepo.findByCourse_CourseId(courseId);
         return ResponseDTO.success("Classes fetched", classes);
     }

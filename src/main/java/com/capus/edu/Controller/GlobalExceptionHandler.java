@@ -1,34 +1,56 @@
 package com.capus.edu.Controller;
 
-import com.capus.edu.DTO.ErrorResponse;
 import com.capus.edu.DTO.ResponseDTO;
 import com.capus.edu.Exceptions.NotFoundException;
-import com.capus.edu.Exceptions.UserException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-import java.time.LocalDateTime;
-import java.util.List;
+import java.io.EOFException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // ── Handle Not Found Exceptions ────────────────────────────────────
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<?> handleNotFound(NotFoundException e) {  // ← was UserException
-        ErrorResponse error = new ErrorResponse(e.getMessage(), "Not found", LocalDateTime.now());
-        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
-    }
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ResponseDTO> handleIllegalArgument(IllegalArgumentException ex) {
-        return ResponseEntity.badRequest()
-                .body(ResponseDTO.error("Invalid Request", List.of(ex.getMessage())));
+    public ResponseEntity<ResponseDTO> handleNotFound(NotFoundException ex) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ResponseDTO.error(ex.getMessage(), null));
     }
 
+    // ── Handle File Upload Size Exceeded ───────────────────────────────
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ResponseDTO> handleMaxSizeException(MaxUploadSizeExceededException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ResponseDTO.error("File size exceeds maximum limit", null));
+    }
+
+    // ── Handle EOF Exceptions (Silent) ─────────────────────────────────
+    @ExceptionHandler(EOFException.class)
+    public ResponseEntity<ResponseDTO> handleEOFException(EOFException ex) {
+        // Just return a clean error - don't log it
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ResponseDTO.error("Connection closed unexpectedly", null));
+    }
+
+    // ── Handle Generic Runtime Exceptions ──────────────────────────────
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ResponseDTO> handleRuntimeException(RuntimeException ex) {
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ResponseDTO.error("An error occurred: " + ex.getMessage(), null));
+    }
+
+    // ── Handle All Other Exceptions ────────────────────────────────────
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ResponseDTO> handleGlobal(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ResponseDTO.error("Internal Server Error", List.of(ex.getMessage())));
+    public ResponseEntity<ResponseDTO> handleGenericException(Exception ex) {
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ResponseDTO.error("Internal server error", null));
     }
 }

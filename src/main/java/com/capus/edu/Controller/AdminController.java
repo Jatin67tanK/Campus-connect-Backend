@@ -25,12 +25,12 @@ public class AdminController {
     private final DepartmentService departmentService;
     private final FacultyService facultyService;
     private final ClassesMasterService classesMasterService;
-    private final SubjectService subjectService;
     private final HodService hodService;
     private final NoticeService noticeService;
+    // Remove SubjectService from here - it's in SubjectController
 
     // ═══════════════════════════════════════════════
-    // Notice
+    // NOTICE
     // ═══════════════════════════════════════════════
     @GetMapping("/notices")
     public ResponseEntity<ResponseDTO> getAll() {
@@ -59,7 +59,6 @@ public class AdminController {
     // ═══════════════════════════════════════════════
     // DASHBOARD
     // ═══════════════════════════════════════════════
-
     @GetMapping("/dashboard")
     public ResponseDTO getDashboard(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
@@ -109,7 +108,6 @@ public class AdminController {
     // ═══════════════════════════════════════════════
     // COURSE ENDPOINTS
     // ═══════════════════════════════════════════════
-
     @PostMapping("/course")
     public ResponseEntity<ResponseDTO> createCourse(@Valid @RequestBody CourseDTO dto) {
         return ResponseEntity.ok(departmentService.createCourse(dto));
@@ -125,9 +123,9 @@ public class AdminController {
         return ResponseEntity.ok(departmentService.getCoursesByDepartment(departmentId));
     }
 
-    @PutMapping("/course/{courseId}")
-    public ResponseEntity<ResponseDTO> updateCourse(@PathVariable Long courseId, @Valid @RequestBody CourseDTO dto) {
-        return ResponseEntity.ok(departmentService.updateCourse(courseId, dto));
+    @PutMapping("/course/")
+    public ResponseEntity<ResponseDTO> updateCourse(@Valid @RequestBody CourseDTO dto) {
+        return ResponseEntity.ok(departmentService.updateCourse(dto));
     }
 
     @DeleteMapping("/course/{courseId}")
@@ -136,9 +134,38 @@ public class AdminController {
     }
 
     // ═══════════════════════════════════════════════
+    // CLASS ENDPOINTS
+    // ═══════════════════════════════════════════════
+    @GetMapping("/classes")
+    public ResponseEntity<ResponseDTO> getAllClasses() {
+        return ResponseEntity.ok(classesMasterService.getAllClasses());
+    }
+
+    @GetMapping("/classes/by-course/{courseId}")
+    public ResponseDTO getClassesByCourse(@PathVariable Long courseId) {
+        return departmentService.getClassesByCourse(courseId);
+    }
+
+    @PostMapping("/class")
+    public ResponseEntity<ResponseDTO> createClass(@Valid @RequestBody ClassesMasterDTO dto) {
+        return ResponseEntity.ok(classesMasterService.createClass(dto));
+    }
+
+    @PutMapping("/class/{classId}")
+    public ResponseEntity<ResponseDTO> updateClass(
+            @PathVariable Long classId,
+            @Valid @RequestBody ClassesMasterDTO dto) {
+        return ResponseEntity.ok(classesMasterService.updateClass(classId, dto));
+    }
+
+    @DeleteMapping("/class/{classId}")
+    public ResponseEntity<ResponseDTO> deleteClass(@PathVariable Long classId) {
+        return ResponseEntity.ok(classesMasterService.deleteClass(classId));
+    }
+
+    // ═══════════════════════════════════════════════
     // STUDENT ENDPOINTS
     // ═══════════════════════════════════════════════
-
     @PostMapping("/create-student")
     public ResponseEntity<ResponseDTO> createStudent(@Valid @RequestBody StudentDTO studentDTO) {
         return ResponseEntity.ok(studentService.createStudent(studentDTO));
@@ -171,18 +198,46 @@ public class AdminController {
     @PutMapping("/student/{id}")
     public ResponseDTO updateStudent(@PathVariable Long id, @RequestBody StudentDTO dto) {
         try {
-            // We pass the ID and the DTO to the service layer
             studentService.updateStudent(id, dto);
             return ResponseDTO.success("Student updated successfully", null);
         } catch (Exception e) {
-            return ResponseDTO.error("Failed to update student: " + e.getMessage(),null);
+            return ResponseDTO.error("Failed to update student: " + e.getMessage(), null);
         }
+    }
+
+    @PutMapping("/student/{studentId}/toggle-status")
+    public ResponseDTO toggleStudentStatus(@PathVariable Long studentId) {
+        return studentService.toggleStudentStatus(studentId);
+    }
+
+    // ═══════════════════════════════════════════════
+    // FACULTY ENDPOINTS
+    // ═══════════════════════════════════════════════
+    @GetMapping("/faculties")
+    public ResponseDTO getAllFaculties() {
+        return facultyService.getAllFaculties();
+    }
+
+    @PostMapping("/create-faculty")
+    public ResponseEntity<ResponseDTO> createFaculty(@RequestBody FacultyDTO dto) {
+        return ResponseEntity.ok(facultyService.createFaculty(dto));
+    }
+
+    @PutMapping("/faculty/{id}")
+    public ResponseEntity<ResponseDTO> updateFaculty(
+            @PathVariable Long id,
+            @RequestBody FacultyDTO dto) {
+        return ResponseEntity.ok(facultyService.updateFaculty(id, dto));
+    }
+
+    @PutMapping("/faculty/{id}/toggle-status")
+    public ResponseEntity<ResponseDTO> toggleStatus(@PathVariable Long id) {
+        return ResponseEntity.ok(facultyService.toggleFacultyStatus(id));
     }
 
     // ═══════════════════════════════════════════════
     // VERIFY ROLE (utility)
     // ═══════════════════════════════════════════════
-
     @GetMapping("/verify-role")
     public ResponseEntity<?> verifyRole(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
@@ -198,54 +253,7 @@ public class AdminController {
         }
     }
 
-    @GetMapping("/classes/by-course/{courseId}")
-    public ResponseDTO getClassesByCourse(@PathVariable Long courseId) {
-        return departmentService.getClassesByCourse(courseId);
-    }
-
-    @PutMapping("/student/{studentId}/toggle-status")
-    public ResponseDTO toggleStudentStatus(@PathVariable Long studentId) {
-        return studentService.toggleStudentStatus(studentId);
-    }
-
-        @GetMapping("/faculties")
-        public ResponseDTO getAllFaculties() {
-            return facultyService.getAllFaculties();
-        }
-    @GetMapping("/classes")
-    public ResponseEntity<ResponseDTO> getAllClasses() {
-        return ResponseEntity.ok(classesMasterService.getAllClasses());
-    }
-        @PostMapping("/create-faculty")
-        public ResponseDTO createFaculty(@RequestBody FacultyDTO dto) {
-            return facultyService.createFaculty(dto);
-        }
-    @PutMapping("/faculty/{facultyId}")
-    public ResponseDTO updateFaculty(@PathVariable Long facultyId, @RequestBody FacultyDTO dto) {
-        return facultyService.updateFaculty(facultyId, dto);
-    }
-
-    @PutMapping("/faculty/{facultyId}/toggle-status")
-    public ResponseDTO toggleFacultyStatus(@PathVariable Long facultyId) {
-        return facultyService.toggleFacultyStatus(facultyId);
-    }
-    @GetMapping("/subjects")
-    public ResponseDTO getAllSubjects() {
-        return subjectService.getAllSubjects();
-    }
-
-    @PostMapping("/subject")
-    public ResponseDTO createSubject(@RequestBody SubjectDTO dto) {
-        return subjectService.createSubject(dto);
-    }
-
-    @PutMapping("/subject/{subjectId}")
-    public ResponseDTO updateSubject(@PathVariable Long subjectId, @RequestBody SubjectDTO dto) {
-        return subjectService.updateSubject(subjectId, dto);
-    }
-
-    @PutMapping("/subject/{subjectId}/toggle-status")
-    public ResponseDTO toggleSubjectStatus(@PathVariable Long subjectId) {
-        return subjectService.toggleSubjectStatus(subjectId);
-    }
+    // ═══════════════════════════════════════════════
+    // NOTE: All subject endpoints are in SubjectController.java
+    // ═══════════════════════════════════════════════
 }

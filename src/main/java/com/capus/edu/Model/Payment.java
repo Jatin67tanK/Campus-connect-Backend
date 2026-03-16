@@ -1,14 +1,10 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
+import lombok.*;
 import java.time.LocalDate;
 
-import lombok.*;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
 @Entity
 @Table(name = "payments")
 public class Payment {
@@ -21,10 +17,8 @@ public class Payment {
     @JoinColumn(name = "fee_id", nullable = false)
     private Fee fee;
 
-    private String receiptNumber;
-    private String transactionId;
+    private Double    paidAmount;
     private LocalDate paymentDate;
-    private Double paidAmount;
-
-
+    private String    receiptNumber;
+    private String    transactionId;
 }

@@ -30,4 +30,6 @@ public interface StudentRepo extends JpaRepository<StudentProfile, Long> {
     boolean existsByPhoneAndStudentIdNot(String phone, Long studentId);
 
     Optional<StudentProfile> findByUser(User user);
+
+    List<StudentProfile> findByClassMaster(ClassesMaster classMaster);
 }

@@ -10,8 +10,6 @@ import com.capus.edu.Repository.UserRepo;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.security.Principal;
-
 @Service
 @AllArgsConstructor
 public class NoticeService {
@@ -25,19 +23,21 @@ public class NoticeService {
     }
 
     // ── CREATE ────────────────────────────────────────────────────────────
-// NoticeService.java — createNotice()
     public ResponseDTO createNotice(NoticeDTO dto, String username) {
         User admin = userRepo.findByUsername(username);
-//                .orElseThrow(() -> new NotFoundException("Admin not found"));
 
         Notice notice = new Notice();
         notice.setNoticeTitle(dto.getNoticeTitle());
         notice.setNoticeContent(dto.getNoticeContent());
         notice.setAdmin(admin);
+        notice.setAttachmentUrl(dto.getAttachmentUrl());
+        notice.setAttachmentType(dto.getAttachmentType());
+        notice.setAttachmentName(dto.getAttachmentName());
 
         noticeRepo.save(notice);
         return ResponseDTO.success("Notice created successfully", null);
     }
+
     // ── UPDATE ────────────────────────────────────────────────────────────
     public ResponseDTO updateNotice(Long noticeId, NoticeDTO dto) {
         Notice notice = noticeRepo.findById(noticeId)
@@ -45,6 +45,10 @@ public class NoticeService {
 
         notice.setNoticeTitle(dto.getNoticeTitle());
         notice.setNoticeContent(dto.getNoticeContent());
+        // null means remove attachment, non-null means update/keep
+        notice.setAttachmentUrl(dto.getAttachmentUrl());
+        notice.setAttachmentType(dto.getAttachmentType());
+        notice.setAttachmentName(dto.getAttachmentName());
 
         noticeRepo.save(notice);
         return ResponseDTO.success("Notice updated successfully", null);
@@ -54,7 +58,6 @@ public class NoticeService {
     public ResponseDTO deleteNotice(Long noticeId) {
         Notice notice = noticeRepo.findById(noticeId)
                 .orElseThrow(() -> new NotFoundException("Notice not found"));
-
         noticeRepo.delete(notice);
         return ResponseDTO.success("Notice deleted successfully", null);
     }

@@ -1,8 +1,8 @@
 package com.capus.edu.Model;
 
 import jakarta.persistence.*;
-
 import lombok.*;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -11,10 +11,14 @@ import lombok.*;
 @Entity
 @Table(name = "notices")
 public class Notice {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long noticeId;
+
     private String noticeTitle;
+
+    @Column(length = 2000)
     private String noticeContent;
 
     @ManyToOne
@@ -22,10 +26,14 @@ public class Notice {
     private User admin;
 
     @Column(updatable = false)
-    private java.time.LocalDateTime createdAt;
+    private LocalDateTime createdAt;
+
+    private String attachmentUrl;
+    private String attachmentType;
+    private String attachmentName;
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = java.time.LocalDateTime.now();
+        this.createdAt = LocalDateTime.now();
     }
 }

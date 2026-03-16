@@ -5,6 +5,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,39 @@ public class EmailServiceImpl implements EmailService {
         } catch (MessagingException e) {
             throw new RuntimeException("Failed to send admission email: " + e.getMessage());
         }
+    }
+
+    @Override
+    public void sendFacultyAdmissionEmail(String toEmail, String fullName,
+                                          String username, String rawPassword) {
+        String subject = "Welcome to Campus Edu – Faculty Account Created";
+
+        String body = """
+                Dear %s,
+
+                Your faculty account has been created successfully.
+
+                ──────────────────────────────
+                Username : %s
+                Password : %s
+                ──────────────────────────────
+
+                Please log in and change your password immediately.
+                Login at: http://localhost:3000/faculty/login
+
+                Regards,
+                Campus Edu Administration
+                """.formatted(fullName, username, rawPassword);
+
+        send(toEmail, subject, body);
+    }
+
+    private void send(String toEmail, String subject, String body) {
+        SimpleMailMessage mail = new SimpleMailMessage();
+        mail.setTo(toEmail);
+        mail.setSubject(subject);
+        mail.setText(body);
+        mailSender.send(mail);
     }
 
     private String buildAdmissionEmailBody(String studentName, Map<String, Object> details) {

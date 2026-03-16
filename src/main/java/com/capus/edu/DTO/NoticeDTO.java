@@ -8,5 +8,7 @@ import lombok.Setter;
 public class NoticeDTO {
     private String noticeTitle;
     private String noticeContent;
-//    private Long adminId;   // only used on create, ignored on update
+    private String attachmentUrl;    // optional
+    private String attachmentType;   // "PDF", "IMAGE", "LINK"
+    private String attachmentName;   // display label
 }

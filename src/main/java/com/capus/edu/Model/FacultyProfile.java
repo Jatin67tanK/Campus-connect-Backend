@@ -28,7 +28,7 @@ public class FacultyProfile {
 
     @OneToOne
     @JoinColumn(name = "user_id")
-    @JsonIgnoreProperties({"password", "role"})
+    @JsonIgnoreProperties({"role"})
     private User user;
 
     // ── REPLACE single class_id with join table ────────────────────────

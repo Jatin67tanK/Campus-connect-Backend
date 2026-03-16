@@ -11,6 +11,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class FacultyDTO {
+    private Long facultyId;
     private String facultyName;
     private String department;
     private String email;

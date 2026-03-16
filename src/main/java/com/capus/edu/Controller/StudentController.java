@@ -1,12 +1,9 @@
 package com.capus.edu.Controller;
 
-
 import com.capus.edu.DTO.FeedbackDTO;
 import com.capus.edu.DTO.ResponseDTO;
-import com.capus.edu.Service.NoticeService;
 import com.capus.edu.Service.StudentService;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,80 +14,78 @@ import java.security.Principal;
 @AllArgsConstructor
 public class StudentController {
 
-    private StudentService studentService;
-    private final NoticeService noticeService;
+    private final StudentService studentService;
 
-
+    // ── PROFILE ───────────────────────────────────────────────────────────
     @GetMapping("/profile")
     public ResponseEntity<ResponseDTO> getProfile(Principal principal) {
         return ResponseEntity.ok(studentService.getStudentProfile(principal.getName()));
     }
 
-    @GetMapping("/profile/{id}")
-    public ResponseDTO getProfile(@PathVariable Long id) {
-        return studentService.getStudentById(id);
+    // ── DASHBOARD ─────────────────────────────────────────────────────────
+    @GetMapping("/dashboard")
+    public ResponseEntity<ResponseDTO> getDashboard(Principal principal) {
+        return ResponseEntity.ok(studentService.getDashboard(principal.getName()));
     }
 
-    @GetMapping("/attendance/{id}")
-    public ResponseDTO getAttendance(@PathVariable Long id) {
-        return studentService.getAttendance(id);
+    // ── ATTENDANCE ────────────────────────────────────────────────────────
+    @GetMapping("/attendance")
+    public ResponseEntity<ResponseDTO> getAttendance(Principal principal) {
+        return ResponseEntity.ok(studentService.getAttendance(principal.getName()));
     }
 
-    @GetMapping("/fees/{id}")
-    public ResponseDTO getFees(@PathVariable Long id) {
-        return studentService.getFees(id);
+    // ── FEES ──────────────────────────────────────────────────────────────
+    @GetMapping("/fees")
+    public ResponseEntity<ResponseDTO> getFees(Principal principal) {
+        return ResponseEntity.ok(studentService.getFees(principal.getName()));
     }
 
-    @PostMapping("/payment/initiate/{id}")
-    public ResponseDTO initiatePayment(@PathVariable Long id, @RequestParam Double amount) {
-        return studentService.initiatePayment(id, amount);
+    // ── ASSIGNMENTS ───────────────────────────────────────────────────────
+    @GetMapping("/assignments")
+    public ResponseEntity<ResponseDTO> getAssignments(Principal principal) {
+        return ResponseEntity.ok(studentService.getAssignments(principal.getName()));
     }
 
-    @PostMapping("/payment/verify/{id}")
-    public ResponseDTO verifyPayment(@PathVariable Long id, @RequestParam String transactionId) {
-        return studentService.verifyPayment(id, transactionId);
+    // ── STUDY MATERIALS ───────────────────────────────────────────────────
+    @GetMapping("/materials")
+    public ResponseEntity<ResponseDTO> getMaterials(Principal principal) {
+        return ResponseEntity.ok(studentService.getMaterials(principal.getName()));
     }
 
-    @GetMapping("/receipt/{id}")
-    public ResponseDTO getReceipt(@PathVariable Long id) {
-        return studentService.getReceipt(id);
+    // ── RESULTS ───────────────────────────────────────────────────────────
+    @GetMapping("/results")
+    public ResponseEntity<ResponseDTO> getResults(Principal principal) {
+        return ResponseEntity.ok(studentService.getResults(principal.getName()));
     }
 
-    @GetMapping("/assignments/{id}")
-    public ResponseDTO getAssignments(@PathVariable Long id) {
-        return studentService.getAssignments(id);
+    // ── FEEDBACK ──────────────────────────────────────────────────────────
+    @PostMapping("/feedback")
+    public ResponseEntity<ResponseDTO> submitFeedback(
+            @RequestBody FeedbackDTO dto,
+            Principal principal) {
+        return ResponseEntity.ok(studentService.submitFeedback(principal.getName(), dto));
     }
 
-    @GetMapping("/materials/{id}")
-    public ResponseDTO getMaterials(@PathVariable Long id) {
-        return studentService.getMaterials(id);
+    @GetMapping("/feedback/history")
+    public ResponseEntity<ResponseDTO> getFeedbackHistory(Principal principal) {
+        return ResponseEntity.ok(studentService.getFeedbackHistory(principal.getName()));
     }
 
-    @GetMapping("/results/{id}")
-    public ResponseDTO getResults(@PathVariable Long id) {
-        return studentService.getResults(id);
+    // ── PAYMENT RECEIPTS ──────────────────────────────────────────────────
+    @GetMapping("/receipts")
+    public ResponseEntity<ResponseDTO> getReceipts(Principal principal) {
+        return ResponseEntity.ok(studentService.getReceipts(principal.getName()));
     }
 
-    @PostMapping("/feedback/{id}")
-    public ResponseDTO submitFeedback(@PathVariable Long id, @RequestBody FeedbackDTO dto) {
-        return studentService.submitFeedback(id, dto);
-    }
-    @GetMapping("/timetable")
-    public ResponseEntity<ResponseDTO> getMyTimetable(Principal principal) {
-        return ResponseEntity.ok(studentService.getMyTimetable(principal.getName()));
-    }
+    // ── NOTICES ───────────────────────────────────────────────────────────
     @GetMapping("/notices")
-    public ResponseEntity<ResponseDTO> getAll() {
-        return ResponseEntity.ok(noticeService.getAllNotices());
+    public ResponseEntity<ResponseDTO> getNotices() {
+        return ResponseEntity.ok(studentService.getNotices());
     }
 
-    @GetMapping("/feedback/{id}")
-    public ResponseDTO getFeedback(@PathVariable Long id) {
-        return studentService.getFeedback(id);
-    }
-
-    @GetMapping("/faculty/{id}")
-    public ResponseDTO getFacultyInfo(@PathVariable Long id) {
-        return studentService.getFacultyInfo(id);
+    // ── TIMETABLE ─────────────────────────────────────────────────────────
+    @GetMapping("/timetable")
+    public ResponseEntity<ResponseDTO> getTimetable(Principal principal) {
+        return ResponseEntity.ok(studentService.getMyTimetable(principal.getName()));
     }
 }

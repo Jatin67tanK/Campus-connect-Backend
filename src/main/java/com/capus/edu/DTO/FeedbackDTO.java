@@ -1,20 +1,17 @@
 package com.capus.edu.DTO;
 
-
-import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 public class FeedbackDTO {
-    private Long feedbackId;
-    private String type;
+    private Long   feedbackId;   // used for responses
+    private String type;         // "Feedback", "Suggestion", "Complaint"
     private String message;
-    private LocalDateTime submittedAt;
+    private java.time.LocalDateTime submittedAt;  // used for responses
 }
-
