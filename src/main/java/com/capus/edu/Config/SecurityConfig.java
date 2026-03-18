@@ -47,7 +47,8 @@ public class SecurityConfig {
                         // ── MIXED ACCESS (Students/Admin/HOD can access) ──────────
                         .requestMatchers(HttpMethod.GET, "/faculty/faculties")
                         .hasAnyAuthority("ROLE_STUDENT", "ROLE_ADMIN", "ROLE_HOD")
-
+                        .requestMatchers(HttpMethod.GET,"/student/notices")
+                        .hasAnyAuthority("ROLE_STUDENT", "ROLE_HOD")
                         // ── FACULTY ENDPOINTS (Only FACULTY role) ─────────────────
                         .requestMatchers("/faculty/**").hasAuthority("ROLE_FACULTY")
 
@@ -63,6 +64,7 @@ public class SecurityConfig {
 
                         // ── STUDENT ENDPOINTS ─────────────────────────────────────
                         .requestMatchers("/student/**").hasAuthority("ROLE_STUDENT")
+
 
                         // ── ALL OTHER REQUESTS (Must be authenticated) ────────────
                         .anyRequest().authenticated()

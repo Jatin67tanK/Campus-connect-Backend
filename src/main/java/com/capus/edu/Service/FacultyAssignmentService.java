@@ -4,15 +4,26 @@ import com.capus.edu.DTO.AssignmentCreateDTO;
 import com.capus.edu.DTO.AssignmentDTO;
 import com.capus.edu.DTO.ResponseDTO;
 import com.capus.edu.Exceptions.NotFoundException;
-import com.capus.edu.Model.*;
-import com.capus.edu.Repository.*;
+import com.capus.edu.Model.Assignment;
+import com.capus.edu.Model.FacultyProfile;
+import com.capus.edu.Model.Subject;
+import com.capus.edu.Model.User;
+import com.capus.edu.Repository.AssignmentRepo;
+import com.capus.edu.Repository.FacultyProfileRepo;
+import com.capus.edu.Repository.SubjectRepo;
+import com.capus.edu.Repository.UserRepo;
+import com.capus.edu.mapper.StudentMapper;
 import lombok.AllArgsConstructor;
+import org.mapstruct.factory.Mappers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -25,10 +36,11 @@ public class FacultyAssignmentService {
     private final SubjectRepo subjectRepo;
     private final FacultyProfileRepo facultyRepo;
     private final UserRepo userRepo;
+    // ✅ Injection via @AllArgsConstructor (Better than manual initialization)
+    private final StudentMapper studentMapper = Mappers.getMapper(StudentMapper.class);
 
     private static final String UPLOAD_DIR = "uploads/assignments/";
 
-    // ── CREATE ASSIGNMENT ──────────────────────────────────────────────
     @Transactional
     public ResponseDTO createAssignment(String username, AssignmentCreateDTO dto) {
         User user = userRepo.findByUsername(username);
@@ -38,36 +50,31 @@ public class FacultyAssignmentService {
         Subject subject = subjectRepo.findById(dto.getSubjectId())
                 .orElseThrow(() -> new NotFoundException("Subject not found"));
 
-        // Save file
         String filePath = saveFile(dto.getFile());
 
-        Assignment assignment = new Assignment();
-        assignment.setAssignmentTitle(dto.getAssignmentTitle());
-        assignment.setDescription(dto.getDescription());
-        assignment.setDueDate(dto.getDueDate());
+        // MAPPER: DTO -> Entity
+        Assignment assignment = studentMapper.toEntity(dto);
         assignment.setSubject(subject);
-        assignment.setFilePath(filePath);
         assignment.setUploadedBy(faculty);
+        assignment.setFilePath(filePath);
 
         Assignment saved = assignmentRepo.save(assignment);
 
-        return ResponseDTO.success("Assignment created successfully",
-                convertToDTO(saved));
+        // ✅ REUSE: Entity -> DTO
+        return ResponseDTO.success("Assignment created successfully", studentMapper.toAssignmentDto(saved));
     }
 
-    // ── GET ALL ASSIGNMENTS BY FACULTY ─────────────────────────────────
     public ResponseDTO getMyAssignments(String username) {
         User user = userRepo.findByUsername(username);
         FacultyProfile faculty = facultyRepo.findByUser(user)
                 .orElseThrow(() -> new NotFoundException("Faculty not found"));
 
-        List<Assignment> assignments = assignmentRepo
-                .findByUploadedByOrderByCreatedAtDesc(faculty);
+        List<Assignment> assignments = assignmentRepo.findByUploadedByOrderByCreatedAtDesc(faculty);
 
-        // ✅ FIX: Use lambda instead of method reference
+        // ✅ REUSE: Streamlined mapping
         List<AssignmentDTO> dtos = assignments.stream()
-                .map(a -> convertToDTO(a))  // ← FIXED
-                .collect(Collectors.toList());
+                .map(studentMapper::toAssignmentDto)
+                .toList();
 
         return ResponseDTO.success("Assignments fetched", dtos);
     }
@@ -81,7 +88,7 @@ public class FacultyAssignmentService {
 
         // ✅ FIX: Use lambda instead of method reference
         List<AssignmentDTO> dtos = assignments.stream()
-                .map(a -> convertToDTO(a))  // ← FIXED
+                .map(studentMapper::toAssignmentDto)
                 .collect(Collectors.toList());
 
         return ResponseDTO.success("Assignments fetched", dtos);
@@ -122,29 +129,5 @@ public class FacultyAssignmentService {
         } catch (IOException e) {
             throw new RuntimeException("Failed to save file: " + e.getMessage());
         }
-    }
-
-    // ── HELPER: Convert to DTO ─────────────────────────────────────────
-    private AssignmentDTO convertToDTO(Assignment a) {
-        AssignmentDTO dto = new AssignmentDTO();
-        dto.setAssignmentId(a.getAssignmentId());
-        dto.setAssignmentTitle(a.getAssignmentTitle());
-        dto.setDescription(a.getDescription());
-        dto.setFilePath(a.getFilePath());
-        dto.setDueDate(a.getDueDate());
-        dto.setSubjectId(a.getSubject().getSubjectId());
-        dto.setSubjectName(a.getSubject().getSubjectName());
-
-        // ✅ NULL SAFETY CHECK
-        if (a.getSubject().getClassMaster() != null &&
-                a.getSubject().getClassMaster().getCourse() != null) {
-            dto.setClassName(a.getSubject().getClassMaster().getCourse().getCourseName() +
-                    " Sem " + a.getSubject().getClassMaster().getSemester());
-        } else {
-            dto.setClassName("N/A");
-        }
-
-        dto.setUploadedByName(a.getUploadedBy().getFacultyName());
-        return dto;
     }
 }

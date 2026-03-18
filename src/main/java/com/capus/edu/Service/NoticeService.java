@@ -7,6 +7,7 @@ import com.capus.edu.Model.Notice;
 import com.capus.edu.Model.User;
 import com.capus.edu.Repository.NoticeRepo;
 import com.capus.edu.Repository.UserRepo;
+import com.capus.edu.mapper.NoticeMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,23 +17,24 @@ public class NoticeService {
 
     private final NoticeRepo noticeRepo;
     private final UserRepo userRepo;
+    private final NoticeMapper noticeMapper; // Injecting the new mapper
 
     // ── GET ALL ───────────────────────────────────────────────────────────
     public ResponseDTO getAllNotices() {
-        return ResponseDTO.success("Notices fetched", noticeRepo.findAll());
+        // Convert list of entities to list of DTOs
+        var notices = noticeRepo.findAll().stream()
+                .map(noticeMapper::toDto)
+                .toList();
+        return ResponseDTO.success("Notices fetched", notices);
     }
 
     // ── CREATE ────────────────────────────────────────────────────────────
     public ResponseDTO createNotice(NoticeDTO dto, String username) {
         User admin = userRepo.findByUsername(username);
 
-        Notice notice = new Notice();
-        notice.setNoticeTitle(dto.getNoticeTitle());
-        notice.setNoticeContent(dto.getNoticeContent());
+        // MAPPER: Handles title, content, and all attachment fields
+        Notice notice = noticeMapper.toEntity(dto);
         notice.setAdmin(admin);
-        notice.setAttachmentUrl(dto.getAttachmentUrl());
-        notice.setAttachmentType(dto.getAttachmentType());
-        notice.setAttachmentName(dto.getAttachmentName());
 
         noticeRepo.save(notice);
         return ResponseDTO.success("Notice created successfully", null);
@@ -43,12 +45,8 @@ public class NoticeService {
         Notice notice = noticeRepo.findById(noticeId)
                 .orElseThrow(() -> new NotFoundException("Notice not found"));
 
-        notice.setNoticeTitle(dto.getNoticeTitle());
-        notice.setNoticeContent(dto.getNoticeContent());
-        // null means remove attachment, non-null means update/keep
-        notice.setAttachmentUrl(dto.getAttachmentUrl());
-        notice.setAttachmentType(dto.getAttachmentType());
-        notice.setAttachmentName(dto.getAttachmentName());
+        // MAPPER: Updates fields while respecting NullValuePropertyMappingStrategy
+        noticeMapper.updateEntityFromDto(dto, notice);
 
         noticeRepo.save(notice);
         return ResponseDTO.success("Notice updated successfully", null);
@@ -56,9 +54,10 @@ public class NoticeService {
 
     // ── DELETE ────────────────────────────────────────────────────────────
     public ResponseDTO deleteNotice(Long noticeId) {
-        Notice notice = noticeRepo.findById(noticeId)
-                .orElseThrow(() -> new NotFoundException("Notice not found"));
-        noticeRepo.delete(notice);
+        if (!noticeRepo.existsById(noticeId)) {
+            throw new NotFoundException("Notice not found");
+        }
+        noticeRepo.deleteById(noticeId);
         return ResponseDTO.success("Notice deleted successfully", null);
     }
 }

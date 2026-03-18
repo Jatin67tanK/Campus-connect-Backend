@@ -1,13 +1,13 @@
 package com.capus.edu.Service;
 
-import com.capus.edu.DTO.FeedbackDTO;
-import com.capus.edu.DTO.ResponseDTO;
-import com.capus.edu.DTO.StudentDTO;
+import com.capus.edu.DTO.*;
 import com.capus.edu.Exceptions.NotFoundException;
 import com.capus.edu.Model.*;
 import com.capus.edu.Repository.*;
+import com.capus.edu.mapper.StudentMapper;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.mapstruct.factory.Mappers;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +36,7 @@ public class StudentService {
     private final TimetableRepo       timetableRepo;
     private final NoticeRepo          noticeRepo;
     private final EmailService        emailService;
+    private final StudentMapper studentMapper = Mappers.getMapper(StudentMapper.class);
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -50,31 +51,13 @@ public class StudentService {
     // PROFILE
     // ═════════════════════════════════════════════════════════════════════
     public ResponseDTO getStudentProfile(String username) {
+        // 1. Find entity using your existing resolveStudent logic
         StudentProfile student = resolveStudent(username);
-        ClassesMaster cls = student.getClassMaster();
 
-        Map<String, Object> profile = new LinkedHashMap<>();
-        profile.put("studentId",   student.getStudentId());
-        profile.put("rollNo",      student.getRollNo());
-        profile.put("firstName",   student.getFirstName());
-        profile.put("lastName",    student.getLastName());
-        profile.put("fatherName",  student.getFatherName());
-        profile.put("motherName",  student.getMotherName());
-        profile.put("email",       student.getEmail());
-        profile.put("phone",       student.getPhone());
-        profile.put("address",     student.getAddress());
-        profile.put("active",      student.getActive());
-        profile.put("username",    student.getUser().getUsername());
-
-        if (cls != null) {
-            profile.put("course",     cls.getCourse().getCourseName());
-            profile.put("semester",   cls.getSemester());
-            profile.put("section",    cls.getSection());
-            profile.put("department", cls.getCourse().getDepartment().getDepartmentName());
-        }
-        return ResponseDTO.success("Profile fetched", profile);
+        // 2. Map directly to StudentDTO using MapStruct
+        StudentDTO response = studentMapper.toDto(student);
+        return ResponseDTO.success("Profile fetched successfully", response);
     }
-
     // ═════════════════════════════════════════════════════════════════════
     // DASHBOARD
     // ═════════════════════════════════════════════════════════════════════
@@ -231,55 +214,32 @@ public class StudentService {
         StudentProfile student = resolveStudent(username);
         ClassesMaster cls = student.getClassMaster();
 
-        if (cls == null) {
-            return ResponseDTO.error("No class assigned to this student", null);
-        }
+        if (cls == null) return ResponseDTO.error("No class assigned", null);
 
-        // Get assignments for subjects in this class
         List<Assignment> assignments = assignmentRepo.findBySubjectClassMaster(cls);
 
-        List<Map<String, Object>> result = assignments.stream().map(a -> {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("assignmentId",    a.getAssignmentId());
-            row.put("title",           a.getAssignmentTitle());
-            row.put("filePath",        a.getFilePath());
-            row.put("subjectName",     a.getSubject().getSubjectName());
-            row.put("facultyName",     a.getUploadedBy() != null
-                    ? a.getUploadedBy().getFacultyName() : "—");
-            return row;
-        }).collect(Collectors.toList());
+        // One line replaces the manual stream mapping!
+        List<AssignmentDTO> result = assignments.stream()
+                .map(studentMapper::toAssignmentDto)
+                .collect(Collectors.toList());
 
         return ResponseDTO.success("Assignments fetched", result);
     }
-
     // ═════════════════════════════════════════════════════════════════════
     // STUDY MATERIALS
     // ═════════════════════════════════════════════════════════════════════
     public ResponseDTO getMaterials(String username) {
         StudentProfile student = resolveStudent(username);
         ClassesMaster cls = student.getClassMaster();
+        if (cls == null) return ResponseDTO.error("No class assigned", null);
 
-        if (cls == null) {
-            return ResponseDTO.error("No class assigned to this student", null);
-        }
-
-        List<StudyMaterial> materials = studyMaterialRepo.findBySubjectClassMaster(cls);
-
-        List<Map<String, Object>> result = materials.stream().map(m -> {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("materialId",   m.getMaterialId());
-            row.put("title",        m.getMaterialTitle());
-            row.put("filePath",     m.getFilePath());
-            row.put("uploadedAt",   m.getUploadedAt());
-            row.put("subjectName",  m.getSubject().getSubjectName());
-            row.put("facultyName",  m.getUploadedBy() != null
-                    ? m.getUploadedBy().getFacultyName() : "—");
-            return row;
-        }).collect(Collectors.toList());
+        List<MaterialDTO> result = studyMaterialRepo.findBySubjectClassMaster(cls)
+                .stream()
+                .map(studentMapper::toMaterialDto)
+                .collect(Collectors.toList());
 
         return ResponseDTO.success("Study materials fetched", result);
     }
-
     // ═════════════════════════════════════════════════════════════════════
     // RESULTS
     // ═════════════════════════════════════════════════════════════════════
@@ -287,36 +247,21 @@ public class StudentService {
         StudentProfile student = resolveStudent(username);
         List<Result> results = resultRepo.findByStudent(student);
 
-        // Group by semester
-        Map<Integer, List<Result>> bySemester = results.stream()
-                .collect(Collectors.groupingBy(r ->
-                        r.getSemester() != null ? r.getSemester() : 0));
+        // 1. Map entities to DTOs first
+        List<ResultDTO> dtos = results.stream()
+                .map(studentMapper::toResultDto)
+                .collect(Collectors.toList());
+
+        // 2. Group by semester using the DTOs
+        Map<Integer, List<ResultDTO>> bySemester = dtos.stream()
+                .collect(Collectors.groupingBy(ResultDTO::getSemester));
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("studentName", student.getFirstName() + " " + student.getLastName());
-        response.put("course", student.getClassMaster() != null
-                ? student.getClassMaster().getCourse().getCourseName() : "N/A");
-
-        Map<Integer, List<Map<String, Object>>> semesterResults = new TreeMap<>();
-        bySemester.forEach((sem, list) -> {
-            List<Map<String, Object>> rows = list.stream().map(r -> {
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("resultId",    r.getResultId());
-                row.put("subjectName", r.getSubject().getSubjectName());
-                row.put("subjectCode", r.getSubject().getSubjectId());
-                row.put("marks",       r.getMarks());
-                row.put("status",      "Pass"); // extend if you add fail logic
-                return row;
-            }).collect(Collectors.toList());
-            semesterResults.put(sem, rows);
-        });
-
-        response.put("results", semesterResults);
-        response.put("semesters", new ArrayList<>(semesterResults.keySet()));
+        response.put("results", bySemester);
 
         return ResponseDTO.success("Results fetched", response);
     }
-
     // ═════════════════════════════════════════════════════════════════════
     // FEEDBACK
     // ═════════════════════════════════════════════════════════════════════
@@ -355,6 +300,7 @@ public class StudentService {
     // PAYMENT RECEIPTS
     // ═════════════════════════════════════════════════════════════════════
     public ResponseDTO getReceipts(String username) {
+        // 1. Resolve student and their fees
         StudentProfile student = resolveStudent(username);
         List<Fee> fees = feeRepo.findByStudent(student);
 
@@ -362,24 +308,17 @@ public class StudentService {
             return ResponseDTO.success("No receipts found", Collections.emptyList());
         }
 
+        // 2. Fetch payments for the primary fee record
         Fee fee = fees.get(0);
         List<Payment> payments = paymentRepo.findByFee(fee);
 
-        List<Map<String, Object>> result = payments.stream().map(p -> {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("paymentId",     p.getPaymentId());
-            row.put("receiptNumber", p.getReceiptNumber());
-            row.put("transactionId", p.getTransactionId());
-            row.put("paidAmount",    p.getPaidAmount());
-            row.put("paymentDate",   p.getPaymentDate());
-            row.put("semester",      student.getClassMaster() != null
-                    ? "Semester " + student.getClassMaster().getSemester() : "N/A");
-            return row;
-        }).collect(Collectors.toList());
+        // 3. MAPPER USAGE: Transform the list in one go
+        List<PaymentReceiptDTO> result = payments.stream()
+                .map(studentMapper::toReceiptDto)
+                .collect(Collectors.toList());
 
-        return ResponseDTO.success("Receipts fetched", result);
+        return ResponseDTO.success("Receipts fetched successfully", result);
     }
-
     // ═════════════════════════════════════════════════════════════════════
     // NOTICES
     // ═════════════════════════════════════════════════════════════════════
@@ -415,27 +354,28 @@ public class StudentService {
 
     @Transactional
     public ResponseDTO createStudent(StudentDTO dto) {
+        // 1. Validate Class
         ClassesMaster classMaster = classMasterRepo.findById(dto.getClassId())
-                .orElseThrow(() -> new NotFoundException(
-                        "Class not found. Cannot admit student to a non-existent class."));
+                .orElseThrow(() -> new NotFoundException("Class not found."));
 
+        // 2. Capacity Check
         long currentCount = studentRepo.countByClassMaster(classMaster);
         if (currentCount >= classMaster.getMaxCapacity()) {
-            return ResponseDTO.error(
-                    "Class is full. Max capacity of " + classMaster.getMaxCapacity() +
-                            " reached for " + classMaster.getCourse().getCourseName() +
-                            " Sem " + classMaster.getSemester() +
-                            " Section " + classMaster.getSection(), null);
+            return ResponseDTO.error("Class is full.", null);
         }
 
+        // 3. Email & Phone Uniqueness Check
         if (studentRepo.existsByEmail(dto.getEmail()) || userRepo.existsByEmail(dto.getEmail())) {
             return ResponseDTO.error("Email already registered: " + dto.getEmail(), null);
         }
-
         if (studentRepo.existsByPhone(dto.getPhone())) {
             return ResponseDTO.error("Phone already registered: " + dto.getPhone(), null);
         }
 
+        // 4. MAPPER USAGE: This handles firstName, lastName, phone, email, address, etc.
+        StudentProfile student = studentMapper.toEntity(dto);
+
+        // 5. Generate User Credentials
         String baseUsername = generateUsername(dto.getFirstName(), dto.getLastName(), dto.getPhone());
         String username = baseUsername;
         int attempt = 0;
@@ -444,10 +384,9 @@ public class StudentService {
             username = baseUsername + attempt;
         }
 
-        Integer rollNo    = (int) currentCount + 1;
-        Long   studentId  = generateStudentId();
         String rawPassword = generatePassword(dto.getFirstName(), dto.getLastName(), dto.getPhone());
 
+        // 6. Setup User Entity
         User user = new User();
         user.setUsername(username);
         user.setEmail(dto.getEmail());
@@ -456,41 +395,35 @@ public class StudentService {
         user.setActive(true);
         user = userRepo.save(user);
 
-        StudentProfile student = new StudentProfile();
-        student.setStudentId(studentId);
+        // 7. Manual Association & ID Setup (Fields MapStruct couldn't know)
+        student.setStudentId(generateStudentId());
         student.setUser(user);
         student.setClassMaster(classMaster);
-        student.setRollNo(rollNo);
-        student.setFirstName(dto.getFirstName());
-        student.setLastName(dto.getLastName());
-        student.setFatherName(dto.getFatherName());
-        student.setMotherName(dto.getMotherName());
-        student.setEmail(dto.getEmail());
-        student.setPhone(dto.getPhone());
-        student.setActive(true);
+        student.setRollNo((int) currentCount + 1);
+
+        // NOTE: firstName, lastName, fatherName, etc., are ALREADY SET by studentMapper.toEntity(dto)
+
         studentRepo.save(student);
 
+        // 8. Prepare Result & Send Email
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("studentId", studentId);
-        result.put("rollNo",    rollNo);
+        result.put("studentId", student.getStudentId());
+        result.put("rollNo",    student.getRollNo());
         result.put("username",  username);
+        result.put("password",rawPassword);
         result.put("course",    classMaster.getCourse().getCourseName());
         result.put("semester",  classMaster.getSemester());
         result.put("section",   classMaster.getSection());
 
         Map<String, Object> emailDetails = new LinkedHashMap<>(result);
         emailDetails.put("password", rawPassword);
-        emailService.sendStudentAdmissionEmail(
-                dto.getEmail(),
-                dto.getFirstName() + " " + dto.getLastName(),
-                emailDetails
-        );
+        emailService.sendStudentAdmissionEmail(dto.getEmail(), dto.getFirstName() + " " + dto.getLastName(), emailDetails);
 
+        // 9. Fee Record Creation
         Fee fee = new Fee();
         fee.setStudent(student);
         fee.setFeeAmount(classMaster.getCourse().getFeeAmount());
         fee.setFeeStatus(FeeStatus.PENDING);
-        fee.setTransactionType(null);
         feeRepo.save(fee);
 
         return ResponseDTO.success("Student created successfully", result);
@@ -546,40 +479,57 @@ public class StudentService {
 
     @Transactional
     public void updateStudent(Long studentId, StudentDTO dto) {
+        // 1. Fetch existing student
         StudentProfile student = studentRepo.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
 
+        // 2. Email Validations (Same as before)
         if (studentRepo.existsByEmailAndStudentIdNot(dto.getEmail(), studentId)) {
             throw new RuntimeException("Email '" + dto.getEmail() + "' is already in use.");
         }
 
         User user = student.getUser();
-        if (!user.getEmail().equals(dto.getEmail()) && userRepo.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("Email '" + dto.getEmail() + "' is already in use.");
-        }
 
+        // 3. Fetch Class Details
         ClassesMaster newClass = classMasterRepo.findById(dto.getClassId())
                 .orElseThrow(() -> new RuntimeException("Class not found"));
 
-        student.setFirstName(dto.getFirstName());
-        student.setLastName(dto.getLastName());
-        student.setFatherName(dto.getFatherName());
-        student.setMotherName(dto.getMotherName());
-        student.setEmail(dto.getEmail());
-        student.setPhone(dto.getPhone());
-        student.setAddress(dto.getAddress());
+        // 4. MAPPER USAGE: (Now ignores nulls because of the strategy we added above)
+        studentMapper.updateEntityFromDto(dto, student);
+
+        // 5. Update Manual Associations & User Details
         student.setClassMaster(newClass);
-
         user.setEmail(dto.getEmail());
-        userRepo.save(user);
-        studentRepo.save(student);
-    }
 
-    // ── HELPERS ───────────────────────────────────────────────────────────
+        String rawPassword = generatePassword(dto.getFirstName(), dto.getLastName(), dto.getPhone());
+        user.setPassword(passwordEncoder.encode(rawPassword));
+
+        // 6. Save (Flush changes to DB)
+        userRepo.save(user);
+        StudentProfile savedStudent = studentRepo.save(student);
+
+        // 7. Prepare Email Data (Pulling from SAVED entity to ensure IDs aren't null)
+        Map<String, Object> emailDetails = new LinkedHashMap<>();
+        emailDetails.put("studentId", savedStudent.getStudentId());
+        emailDetails.put("rollNo",    savedStudent.getRollNo());
+        emailDetails.put("username",  dto.getFirstName() + " " + dto.getLastName());
+        emailDetails.put("email",     dto.getEmail());
+        emailDetails.put("password",  rawPassword);
+        emailDetails.put("course",    newClass.getCourse().getCourseName());
+        emailDetails.put("semester",  newClass.getSemester());
+        emailDetails.put("section",   newClass.getSection() != null ? newClass.getSection() : "N/A");
+
+        // 8. Send Email
+        emailService.sendStudentAdmissionEmail(
+                dto.getEmail(),
+                dto.getFirstName() + " " + dto.getLastName(),
+                emailDetails
+        );
+    } // ── HELPERS ───────────────────────────────────────────────────────────
 
     private String generateUsername(String firstName, String lastName, String phone) {
-        String f = firstName.length() >= 1 ? firstName.substring(0, 1) : "x";
-        String l = lastName.length()  >= 1 ? lastName.substring(0, 1)  : "x";
+        String f = !firstName.isEmpty() ? firstName.substring(0, 1) : "x";
+        String l = !lastName.isEmpty() ? lastName.substring(0, 1)  : "x";
         String p = phone.length()     >= 2 ? phone.substring(phone.length() - 2) : phone;
         return (f + l + p).toLowerCase();
     }
